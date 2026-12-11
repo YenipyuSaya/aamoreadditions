@@ -34,6 +34,30 @@ public abstract class AbstractContainerScreenMixin {
     private void aamoreadditions$stripIsInside(double mx, double my, int guiLeft, int guiTop, int button, CallbackInfoReturnable<Boolean> cir) {
         if (UpgradeStrip.isOpen(menu) && UpgradeStrip.contains(menu, mx - leftPos, my - topPos)) cir.setReturnValue(false);
         if (com.aamoreadditions.client.digger.DiggerScreen.insidePanel((AbstractContainerScreen<?>) (Object) this, mx - leftPos, my - topPos)) cir.setReturnValue(false);
+        if (com.aamoreadditions.client.P2PModeButton.isClickOnP2PButton((AbstractContainerScreen<?>) (Object) this, mx - leftPos, my - topPos)) cir.setReturnValue(false);
+        if (aamoreadditions$overSettingsPanel(mx, my)) cir.setReturnValue(false);
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private boolean aamoreadditions$overSettingsPanel(double mx, double my) {
+        return this instanceof com.aamoreadditions.client.P2PSettingsPanel.Host host
+                && host.aamoreadditions$settingsPanel().isOver(mx, my);
+    }
+
+    /** No slot hover/highlight/tooltip/hotbar-swap target under the P2P settings panel. */
+    @Inject(method = "isHovering(Lnet/minecraft/world/inventory/Slot;DD)Z", at = @At("HEAD"), cancellable = true)
+    private void aamoreadditions$noSlotUnderPanel(net.minecraft.world.inventory.Slot slot, double mx, double my, CallbackInfoReturnable<Boolean> cir) {
+        if (aamoreadditions$overSettingsPanel(mx, my)) cir.setReturnValue(false);
+    }
+
+    /** Widgets under the P2P settings panel get no hover state or tooltip. */
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method = "render",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/Renderable;render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"))
+    private void aamoreadditions$noWidgetHoverUnderPanel(net.minecraft.client.gui.components.Renderable renderable, GuiGraphics g,
+                                                         int mx, int my, float pt,
+                                                         com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
+        if (aamoreadditions$overSettingsPanel(mx, my)) original.call(renderable, g, -10000, -10000, pt);
+        else original.call(renderable, g, mx, my, pt);
     }
 
     /** Draw the sliding panel BEFORE the machine background so it appears to come out from behind it. */

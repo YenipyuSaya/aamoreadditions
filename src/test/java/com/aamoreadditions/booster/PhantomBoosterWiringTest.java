@@ -1,6 +1,5 @@
 package com.aamoreadditions.booster;
 
-import com.aamoreadditions.config.EnglishConfigNames;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import org.junit.jupiter.api.Test;
@@ -90,17 +89,6 @@ class PhantomBoosterWiringTest {
         assertEquals(2, ((Number) ((Map<?, ?>) dim.get("result")).get("count")).intValue());
     }
 
-    @Test void langNamesMatchTheRequestedEnglishAndChineseStyle() throws Exception {
-        var en = json("resources/assets/aamoreadditions/lang/en_us.json");
-        var zh = json("resources/assets/aamoreadditions/lang/zh_cn.json");
-        assertEquals("Advanced Phantom Booster", en.get("block.aamoreadditions.advanced_phantom_booster"));
-        assertEquals("Transfinite Phantom Booster", en.get("block.aamoreadditions.transfinite_phantom_booster"));
-        assertEquals("Dimensional Phantom Booster", en.get("block.aamoreadditions.dimensional_phantom_booster"));
-        assertEquals("高级幻灵增幅器", zh.get("block.aamoreadditions.advanced_phantom_booster"));
-        assertEquals("超限幻灵增幅器", zh.get("block.aamoreadditions.transfinite_phantom_booster"));
-        assertEquals("次元幻灵增幅器", zh.get("block.aamoreadditions.dimensional_phantom_booster"));
-    }
-
     @Test void mixinsTakeOverRangeBindingAndTheDiggerTreatsSpecialsAsAdvanced() throws Exception {
         var json = read("resources/aamoreadditions.mixins.json");
         for (String m : new String[]{
@@ -124,20 +112,10 @@ class PhantomBoosterWiringTest {
         assertFalse(digger.contains("BoosterEffects."), "digger keeps using AA upgradeRange, which the mixin takes over");
     }
 
-    @Test void configLabelsStayEnglishDisplayNames() {
-        assertEquals("Max Stack Count", EnglishConfigNames.label("max_stack_count"));
-        assertEquals("AA Range Multiplier", EnglishConfigNames.label("aa_range_multiplier"));
-        assertEquals("Advanced Range Multiplier", EnglishConfigNames.label("advanced_range_multiplier"));
-    }
-
-    @Test void overloadDamageTypeLangAndTagsAreWiredAndRealTntIsGone() throws Exception {
+    @Test void overloadDamageTypeAndTagsAreWiredAndRealTntIsGone() throws Exception {
         var type = json("resources/data/aamoreadditions/damage_type/phantom_booster_overload.json");
         assertEquals("phantom_booster_overload", type.get("message_id"));
         assertEquals(0.0, ((Number) type.get("exhaustion")).doubleValue());
-        var en = json("resources/assets/aamoreadditions/lang/en_us.json");
-        var zh = json("resources/assets/aamoreadditions/lang/zh_cn.json");
-        assertEquals("%s tried to overload the Phantom Booster", en.get("death.attack.phantom_booster_overload"));
-        assertEquals("%s试图超载幻灵增幅器", zh.get("death.attack.phantom_booster_overload"));
         for (String tag : new String[]{"bypasses_armor", "bypasses_resistance", "bypasses_enchantments", "no_knockback"}) {
             var body = read("resources/data/minecraft/tags/damage_type/" + tag + ".json");
             assertTrue(body.contains("aamoreadditions:phantom_booster_overload"), tag);

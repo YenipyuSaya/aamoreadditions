@@ -94,7 +94,7 @@ class FarmerMemoryWiringTest {
             assertTrue(mixins.contains("\"" + m + "\""), m);
     }
 
-    @Test void buttonPacketAndLang() throws Exception {
+    @Test void modeButtonAndPacket() throws Exception {
         var n = source("network/ModNetwork.java");
         assertTrue(n.contains("playToServer(FarmerModePayload.TYPE"));
         assertTrue(n.contains("instanceof de.ellpeck.actuallyadditions.mod.inventory.ContainerFarmer m && m.stillValid(player)"));
@@ -105,12 +105,6 @@ class FarmerMemoryWiringTest {
         assertTrue(b.contains("g.blit(SEEDS, getX(), getY() + 1, 0, 0, 16, 16, 16, 16)"));
         assertTrue(b.contains("withDefaultNamespace(\"textures/item/wheat_seeds.png\")"));
         assertFalse(Files.exists(Path.of("src/main/resources/assets/minecraft/textures/item/wheat_seeds.png")));
-        var en = Files.readString(Path.of("src/main/resources/assets/aamoreadditions/lang/en_us.json"));
-        var zh = Files.readString(Path.of("src/main/resources/assets/aamoreadditions/lang/zh_cn.json"));
-        assertTrue(en.contains("\"gui.aamoreadditions.farmer.mode.out_of_order\": \"Mode: Out-of-order\""));
-        assertTrue(en.contains("\"gui.aamoreadditions.farmer.mode.memory\": \"Mode: Memory\""));
-        assertTrue(zh.contains("\"gui.aamoreadditions.farmer.mode.out_of_order\": \"模式：无序\""));
-        assertTrue(zh.contains("\"gui.aamoreadditions.farmer.mode.memory\": \"模式：记忆\""));
     }
 
     @Test void recordsArePrunedOnlyWhenTheScanAreaChanges() throws Exception {

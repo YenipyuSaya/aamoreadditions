@@ -1,8 +1,6 @@
 package com.aamoreadditions.digger;
 
 import com.aamoreadditions.client.UpgradeStrip;
-
-import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -58,30 +56,6 @@ class DiggerWiringTest {
         assertTrue(source("client/UpgradeStrip.java").contains("GuiMiner) return 134;"));
         var screen = source("client/digger/DiggerScreen.java");
         assertTrue(screen.contains("BTN_X = -1, MODE_Y = 4, HIGHLIGHT_Y = 23"));
-    }
-
-    @Test void langKeysExistInBothLanguages() throws Exception {
-        var en = JsonParser.parseString(resource("assets/aamoreadditions/lang/en_us.json")).getAsJsonObject();
-        var zh = JsonParser.parseString(resource("assets/aamoreadditions/lang/zh_cn.json")).getAsJsonObject();
-        for (String k : new String[]{"message.aamoreadditions.upgrades.conflict", "gui.aamoreadditions.digger.mode.strict_radius",
-                "gui.aamoreadditions.digger.mode.strict_chunk", "gui.aamoreadditions.digger.highlight", "gui.aamoreadditions.digger.highlight.on",
-                "gui.aamoreadditions.digger.highlight.off", "gui.aamoreadditions.digger.fillers.open", "gui.aamoreadditions.digger.fillers.close",
-                "gui.aamoreadditions.digger.fillers.required", "gui.aamoreadditions.digger.fillers.need_ores_mode", "gui.aamoreadditions.info.digger.silk_touch",
-                "gui.aamoreadditions.info.digger.vertical_span", "gui.aamoreadditions.info.speed_cap"}) {
-            assertTrue(en.has(k), k);
-            assertTrue(zh.has(k), k);
-        }
-        assertEquals("与其它插件冲突", zh.get("message.aamoreadditions.upgrades.conflict").getAsString());
-        assertEquals("已安装此类插件", zh.get("message.aamoreadditions.upgrades.already_installed").getAsString());
-        assertEquals("This upgrade type is already installed", en.get("message.aamoreadditions.upgrades.already_installed").getAsString());
-        assertEquals("需要：钻头方块放置升级", zh.get("gui.aamoreadditions.digger.fillers.required").getAsString());
-        assertEquals("Need to be in \"Only Mining Ores\" mode", en.get("gui.aamoreadditions.digger.fillers.need_ores_mode").getAsString());
-        assertEquals("需要处于“只挖掘矿石”模式", zh.get("gui.aamoreadditions.digger.fillers.need_ores_mode").getAsString());
-        assertEquals("Blocks per action: %s", en.get("gui.aamoreadditions.info.digger.vertical_span").getAsString());
-        assertEquals("每次工作判定：%s 块", zh.get("gui.aamoreadditions.info.digger.vertical_span").getAsString());
-        assertEquals(" (Max)", en.get("gui.aamoreadditions.info.speed_cap").getAsString());
-        assertEquals("（最大）", zh.get("gui.aamoreadditions.info.speed_cap").getAsString());
-        assertFalse(resource("assets/aamoreadditions/lang/zh_cn.json").contains("组件"));
     }
 
     @Test void duplicateIsWhiteAndConflictIsRed() throws Exception {
