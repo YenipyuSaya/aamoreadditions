@@ -73,6 +73,63 @@ public final class ModNetwork {
             com.aamoreadditions.farmer.FarmerMemoryRuntime.toggle(m.farmer);
     }
 
+    /** Client -> server: toggle P2P mode of the item laser relay in my open, still-valid menu. */
+    public record P2PTogglePayload(net.minecraft.core.BlockPos pos) implements CustomPacketPayload {
+        public static final Type<P2PTogglePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "p2p_toggle"));
+        public static final StreamCodec<ByteBuf, P2PTogglePayload> CODEC = net.minecraft.core.BlockPos.STREAM_CODEC.map(P2PTogglePayload::new, P2PTogglePayload::pos);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Panel button click: {@code setting} 0 = redstone, 1 = distribution; {@code step} +1 / -1. */
+    public record P2PSettingPayload(net.minecraft.core.BlockPos pos, int setting, int step) implements CustomPacketPayload {
+        public static final Type<P2PSettingPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "p2p_setting"));
+        public static final StreamCodec<ByteBuf, P2PSettingPayload> CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, P2PSettingPayload::pos,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, P2PSettingPayload::setting,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, P2PSettingPayload::step,
+                P2PSettingPayload::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: a validated P2P text field (extract rate / channel). Re-validated on the server. */
+    public record P2PTextPayload(net.minecraft.core.BlockPos pos, int field, String value) implements CustomPacketPayload {
+        public static final Type<P2PTextPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "p2p_text"));
+        public static final StreamCodec<ByteBuf, P2PTextPayload> CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, P2PTextPayload::pos,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, P2PTextPayload::field,
+                net.minecraft.network.codec.ByteBufCodecs.stringUtf8(64), P2PTextPayload::value,
+                P2PTextPayload::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    static void changeP2PText(net.minecraft.world.entity.player.Player player, P2PTextPayload p) {
+        if (player == null || player.level() == null) return;
+        var be = player.level().getBlockEntity(p.pos());
+        if (be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayItem tile
+                && com.aamoreadditions.p2p.ItemRelayP2P.isMenuFor(player, tile)
+                && tile.canPlayerUse(player))
+            com.aamoreadditions.p2p.ItemRelayP2P.setTextSetting(tile, p.field(), p.value());
+    }
+
+    static void changeP2PSetting(net.minecraft.world.entity.player.Player player, P2PSettingPayload p) {
+        if (player == null || player.level() == null) return;
+        var be = player.level().getBlockEntity(p.pos());
+        if (be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayItem tile
+                && com.aamoreadditions.p2p.ItemRelayP2P.isMenuFor(player, tile)
+                && tile.canPlayerUse(player))
+            com.aamoreadditions.p2p.ItemRelayP2P.cycleSetting(tile, p.setting(), p.step());
+    }
+
+    /** Server side of {@link P2PTogglePayload}. */
+    static void toggleP2P(net.minecraft.world.entity.player.Player player, net.minecraft.core.BlockPos pos) {
+        if (player == null || player.level() == null) return;
+        var be = player.level().getBlockEntity(pos);
+        if (be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayItem tile
+                && com.aamoreadditions.p2p.ItemRelayP2P.isMenuFor(player, tile)
+                && tile.canPlayerUse(player))
+            com.aamoreadditions.p2p.ItemRelayP2P.toggle(player, tile);
+    }
+
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("4").playToClient(UpgradePolicyPayload.TYPE, UpgradePolicyPayload.CODEC,
@@ -84,6 +141,12 @@ public final class ModNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> applyOutputChoice(ctx.player(), payload.tag(), payload.item())));
         event.registrar("1").optional().playToServer(FarmerModePayload.TYPE, FarmerModePayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> toggleFarmerMode(ctx.player())));
+        event.registrar("1").optional().playToServer(P2PTogglePayload.TYPE, P2PTogglePayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> toggleP2P(ctx.player(), payload.pos())));
+        event.registrar("1").optional().playToServer(P2PSettingPayload.TYPE, P2PSettingPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> changeP2PSetting(ctx.player(), payload)));
+        event.registrar("1").optional().playToServer(P2PTextPayload.TYPE, P2PTextPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> changeP2PText(ctx.player(), payload)));
         event.registrar("1").optional().playToServer(EmpowererTransferPayload.TYPE, EmpowererTransferPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> com.aamoreadditions.menu.EmpowererTransfer.apply(ctx.player(), payload.recipeId())));
         event.registrar("1").optional().playToClient(EmpowererSoundPayload.TYPE, EmpowererSoundPayload.CODEC,

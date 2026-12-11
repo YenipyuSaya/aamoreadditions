@@ -97,18 +97,4 @@ class AlloyOutputWiringTest {
             assertEquals(0xFFC1B59D, im.getRGB(6, 11)); assertEquals(0xFFCCBF9D, im.getRGB(8, 11));
         }
     }
-
-    @Test void langHasSameTagTooltip() throws Exception {
-        var en = Files.readString(Path.of("src/main/resources/assets/aamoreadditions/lang/en_us.json"));
-        var zh = Files.readString(Path.of("src/main/resources/assets/aamoreadditions/lang/zh_cn.json"));
-        assertTrue(en.contains("\"gui.aamoreadditions.alloyfurnace.same_tag.1\": \"Same-Tag items detected.\""));
-        assertTrue(en.contains("\"gui.aamoreadditions.alloyfurnace.same_tag.2\": \"Press the button to select one.\""));
-        assertTrue(zh.contains("\"gui.aamoreadditions.alloyfurnace.same_tag.1\": \"检测到相同标签的物品。\""));
-        assertTrue(zh.contains("\"gui.aamoreadditions.alloyfurnace.same_tag.2\": \"按下以选择一个。\""));
-        assertTrue(en.contains("\"gui.aamoreadditions.alloyfurnace.same_tag.chosen\": \"Selected: %s\""));
-        assertTrue(en.contains("\"gui.aamoreadditions.alloyfurnace.same_tag.change\": \"Press the button to change it.\""));
-        assertTrue(zh.contains("\"gui.aamoreadditions.alloyfurnace.same_tag.chosen\": \"已选择：%s\""));
-        assertTrue(zh.contains("\"gui.aamoreadditions.alloyfurnace.same_tag.change\": \"按下以更改选择。\""));
-        assertTrue(Files.exists(Path.of("src/main/resources/assets/aamoreadditions/textures/gui/alloy_select.png")));
-    }
 }

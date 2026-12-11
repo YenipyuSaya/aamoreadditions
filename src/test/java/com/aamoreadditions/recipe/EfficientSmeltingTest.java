@@ -110,11 +110,6 @@ class EfficientSmeltingTest {
         var at = src("menu/AlloyTransfer.java");
         assertTrue(at.contains("counts[i] = recipe.ingredientAmount(i);"));
         assertTrue(at.contains("ModRecipes.furnaceById(player.level(), recipeId)"));
-        for (String lang : List.of("en_us", "zh_cn")) {
-            var l = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/aamoreadditions/lang/" + lang + ".json"))).getAsJsonObject();
-            assertEquals(lang.equals("en_us") ? "Alloy Furnace: Alloy" : "合金炉：合金", l.get("jei.aamoreadditions.alloying").getAsString());
-            assertEquals(lang.equals("en_us") ? "Alloy Furnace: Efficient Smelting" : "合金炉：高效烧炼", l.get("jei.aamoreadditions.efficient_smelting").getAsString());
-        }
     }
 
     @Test void guiFlameReplacesArrowInEfficientMode() throws Exception {

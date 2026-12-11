@@ -16,6 +16,12 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<CasingCrossMenu>> CASING_CROSS =
             MENUS.register("casing_cross", () -> IMenuTypeExtension.create(CasingCrossMenu::fromNetwork));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<ItemLaserRelayMenu>> ITEM_LASER_RELAY =
+            MENUS.register("item_laser_relay", () -> IMenuTypeExtension.create(ItemLaserRelayMenu::fromNetwork));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<AdvancedItemLaserRelayMenu>> ADVANCED_ITEM_LASER_RELAY_P2P =
+            MENUS.register("advanced_item_laser_relay_p2p", () -> IMenuTypeExtension.create(AdvancedItemLaserRelayMenu::fromNetwork));
+
     private ModMenus() {}
 
     public static void register(IEventBus bus) { MENUS.register(bus); }

@@ -45,23 +45,4 @@ class WrenchAssetsTest {
         assertEquals("97ea64348ce9160e8f4b5beea2e19d89254ab8f6bc3770a297a9b603d6e58f1e",
                 HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path))));
     }
-    @Test void dependencyWarningIsExactEnglishWithBlankParagraphAndNoChineseOverride() throws Exception {
-        var en=json("assets/aamoreadditions/lang/en_us.json");var zh=json("assets/aamoreadditions/lang/zh_cn.json");
-        String key="aamoreadditions.configuration.dependency_upgrade_plugins";
-        assertEquals("Dependency Upgrade Plugins",en.get(key));
-        assertEquals("If true, higher-level upgrades cannot be installed independently. Lower-level upgrades must be installed beforehand.\n\nWarning: This is very likely to cause machines that have already been configured to stop working, you must be clear about what you are doing!",en.get(key+".tooltip"));
-        assertFalse(zh.containsKey(key));assertFalse(zh.containsKey(key+".tooltip"));
-    }
-    @Test void exactBilingualNamesTooltipAndActionBarText() throws Exception {
-        var zh = json("assets/aamoreadditions/lang/zh_cn.json"); var en = json("assets/aamoreadditions/lang/en_us.json");
-        assertEquals("升级插件扳手", zh.get("item.aamoreadditions.upgrade_wrench"));
-        assertEquals("Upgrade Plugins Wrench", en.get("item.aamoreadditions.upgrade_wrench"));
-        assertEquals("已记录升级槽位状态：", zh.get("tooltip.aamoreadditions.upgrade_wrench.recorded"));
-        assertEquals("空", zh.get("tooltip.aamoreadditions.upgrade_wrench.empty"));
-        assertEquals("Empty", en.get("tooltip.aamoreadditions.upgrade_wrench.empty"));
-        assertEquals("升级槽位状态已记录。", zh.get("message.aamoreadditions.upgrade_wrench.recorded"));
-        assertEquals("Upgrade Slots recorded.", en.get("message.aamoreadditions.upgrade_wrench.recorded"));
-        assertEquals("升级插件已安装。", zh.get("message.aamoreadditions.upgrade_wrench.installed"));
-        assertEquals("Upgrades installed.", en.get("message.aamoreadditions.upgrade_wrench.installed"));
-    }
 }

@@ -15,5 +15,7 @@ public final class ModScreens {
     public static void register(RegisterMenuScreensEvent event) {
         event.register(ModMenus.ALLOY_FURNACE.get(), AlloyFurnaceScreen::new);
         event.register(ModMenus.CASING_CROSS.get(), CasingCrossScreen::new);
+        event.register(ModMenus.ITEM_LASER_RELAY.get(), ItemLaserRelayScreen::new);
+        event.register(ModMenus.ADVANCED_ITEM_LASER_RELAY_P2P.get(), AdvancedItemLaserRelayScreen::new);
     }
 }

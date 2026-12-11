@@ -61,7 +61,11 @@
     "TileEntityPhantomEnergyfaceMixin",
     "TileEntityPhantomLiquifaceMixin",
     "TileEntityPhantomRedstonefaceMixin",
-    "TileEntityPhantomfaceCapListenerMixin"
+    "TileEntityPhantomfaceCapListenerMixin",
+    "TileEntityLaserRelayItemMixin",
+    "TileEntityLaserRelayItemAdvancedMixin",
+    "BlockLaserRelayMixin",
+    "TileEntityItemInterfaceMixin"
   ],
   "client": [
     "AbstractContainerScreenMixin",
@@ -69,7 +73,9 @@
     "RenderEmpowererMixin",
     "ConfigTooltipMixin",
     "GuiFarmerRipeningMixin",
-    "PhantomHudMixin"
+    "PhantomHudMixin",
+    "GuiLaserRelayItemWhitelistMixin",
+    "RenderLaserRelayMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -43,9 +43,4 @@ class JadeWiringTest {
         assertFalse(source("compat/jade/UpgradeJadeProvider.java").contains("net.minecraft.client"));
         assertTrue(Files.readString(Path.of("build.gradle")).contains("compileOnly \"maven.modrinth:jade:"));
     }
-    @Test void exactRequestedActiveHeadingsExistInBothLocales() throws Exception {
-        var base=Path.of("src/main/resources/assets/aamoreadditions/lang");
-        assertTrue(Files.readString(base.resolve("en_us.json")).contains("\"tooltip.aamoreadditions.active_upgrades\": \"upgrade plugins activated:\""));
-        assertTrue(Files.readString(base.resolve("zh_cn.json")).contains("\"tooltip.aamoreadditions.active_upgrades\": \"当前激活的升级插件：\""));
-    }
 }

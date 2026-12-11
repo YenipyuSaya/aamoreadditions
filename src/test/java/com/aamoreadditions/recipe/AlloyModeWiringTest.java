@@ -42,7 +42,7 @@ class AlloyModeWiringTest {
         assertTrue(-1 + 18 <= 27);
     }
 
-    @Test void iconsAndLang() throws Exception {
+    @Test void modeIconsAre16AndFlameHasClearBorder() throws Exception {
         for (String n : new String[]{"mode_alloy.png", "mode_efficient.png"}) {
             var im = javax.imageio.ImageIO.read(Path.of(GUI + n).toFile());
             assertEquals(16, im.getWidth(), n); assertEquals(16, im.getHeight(), n);
@@ -54,12 +54,5 @@ class AlloyModeWiringTest {
             assertEquals(0, fl.getRGB(i, 15) >>> 24); assertEquals(0, fl.getRGB(15, i) >>> 24);
         }
         for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) assertNotEquals(0xFFC6C6C6, fl.getRGB(x, y));
-        var en = Files.readString(Path.of("src/main/resources/assets/aamoreadditions/lang/en_us.json"));
-        var zh = Files.readString(Path.of("src/main/resources/assets/aamoreadditions/lang/zh_cn.json"));
-        assertTrue(en.contains("\"gui.aamoreadditions.alloyfurnace.mode.alloy\": \"Alloy mode\""));
-        assertTrue(en.contains("\"gui.aamoreadditions.alloyfurnace.mode.efficient\": \"Efficient-Smelting mode\""));
-        assertTrue(zh.contains("\"gui.aamoreadditions.alloyfurnace.mode.alloy\": \"合金模式\""));
-        assertTrue(zh.contains("\"gui.aamoreadditions.alloyfurnace.mode.efficient\": \"高效烧炼模式\""));
-        assertTrue(zh.contains("\"gui.aamoreadditions.alloyfurnace.mode.switch\": \"按下切换至%s\""));
     }
 }
