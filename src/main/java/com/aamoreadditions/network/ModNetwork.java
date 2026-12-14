@@ -130,6 +130,24 @@ public final class ModNetwork {
             com.aamoreadditions.p2p.ItemRelayP2P.toggle(player, tile);
     }
 
+    /** Client → server: set Advanced Wrench mode by id (after a local sneak+scroll). */
+    public record WrenchModePayload(int modeId) implements CustomPacketPayload {
+        public static final Type<WrenchModePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "wrench_mode"));
+        public static final StreamCodec<ByteBuf, WrenchModePayload> CODEC = ByteBufCodecs.VAR_INT.map(WrenchModePayload::new, WrenchModePayload::modeId);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    static void setWrenchMode(net.minecraft.world.entity.player.Player player, int modeId) {
+        if (player == null) return;
+        var stack = player.getMainHandItem();
+        if (!(stack.getItem() instanceof com.aamoreadditions.item.UpgradeWrenchItem)) return;
+        var mode = com.aamoreadditions.item.WrenchMode.BY_ID.apply(modeId);
+        com.aamoreadditions.item.WrenchMode.set(stack, mode);
+        com.aamoreadditions.item.UpgradeWrenchItem.clearRelayStaging(stack);
+        player.getInventory().setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("4").playToClient(UpgradePolicyPayload.TYPE, UpgradePolicyPayload.CODEC,
@@ -149,6 +167,8 @@ public final class ModNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> changeP2PText(ctx.player(), payload)));
         event.registrar("1").optional().playToServer(EmpowererTransferPayload.TYPE, EmpowererTransferPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> com.aamoreadditions.menu.EmpowererTransfer.apply(ctx.player(), payload.recipeId())));
+        event.registrar("1").optional().playToServer(WrenchModePayload.TYPE, WrenchModePayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> setWrenchMode(ctx.player(), payload.modeId())));
         event.registrar("1").optional().playToClient(EmpowererSoundPayload.TYPE, EmpowererSoundPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> {
                     if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient())

@@ -54,6 +54,7 @@ public class AAMoreAdditions {
         com.aamoreadditions.recipe.ModRecipes.register(modBus);
         com.aamoreadditions.recipe.IndependentUpgradeCondition.CONDITIONS.register(modBus);
         com.aamoreadditions.item.WrenchRecord.COMPONENTS.register(modBus);
+        com.aamoreadditions.item.WrenchComponents.COMPONENTS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);
         UpgradeSlots.ATTACHMENTS.register(modBus);

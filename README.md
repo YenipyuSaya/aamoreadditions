@@ -58,7 +58,7 @@ server's startup snapshot. Existing per-machine effect coefficients remain in th
   Processor energy's displayed boundary coefficient is `(1 + 0.1 * Ls) * (1 + 0.15 * Le)`.
   Other boundary penalties are unchanged.
 
-The Upgrade Plugins Wrench uses the same rule policy and supports recorded 0–10-slot layouts.
+The Advanced Wrench uses the same rule policy and supports recorded 0–10-slot layouts.
 Its recorded list is shown in the item tooltip; record/transfer notifications use the action bar.
 Wrong-plugin-logic wrench warnings are red; success notifications are unchanged.
 

@@ -45,7 +45,7 @@
   "gui.aamoreadditions.alloyfurnace.mode.switch": "Press to switch to %s",
   "block.aamoreadditions.decorative_machine_casing": "Decorative Casing",
   "container.aamoreadditions.casing_cross": "Empowerer",
-  "item.aamoreadditions.upgrade_wrench": "Upgrade Plugins Wrench",
+  "item.aamoreadditions.upgrade_wrench": "Advanced Wrench",
   "tooltip.aamoreadditions.upgrade_wrench.recorded": "Recorded upgrade slot state:",
   "tooltip.aamoreadditions.upgrade_wrench.empty": "Empty",
   "message.aamoreadditions.upgrade_wrench.recorded": "Upgrade Slots recorded.",
@@ -97,5 +97,14 @@
   "gui.aamoreadditions.p2p.extract_rate.unit": "tick",
   "gui.aamoreadditions.p2p.extract_amount": "Extract Amount",
   "gui.aamoreadditions.p2p.extract_amount.tooltip": "Max items per extraction (0 = Unlimited)",
-  "gui.aamoreadditions.p2p.channel": "Channel"
+  "gui.aamoreadditions.p2p.channel": "Channel",
+  "tooltip.aamoreadditions.upgrade_wrench.mode.current": "Current Mode: %s",
+  "tooltip.aamoreadditions.upgrade_wrench.mode.relay": "Improved Relay Connector",
+  "tooltip.aamoreadditions.upgrade_wrench.mode.settings": "Settings Replicator",
+  "tooltip.aamoreadditions.upgrade_wrench.mode.upgrades": "Upgrade Plugins Replicator",
+  "tooltip.aamoreadditions.upgrade_wrench.mode.dismantle": "Dismantle",
+  "message.aamoreadditions.upgrade_wrench.settings.recorded": "Machine settings recorded.",
+  "message.aamoreadditions.upgrade_wrench.settings.applied": "Machine settings applied.",
+  "message.aamoreadditions.upgrade_wrench.settings.wrong_block": "Settings only apply to the same block type.",
+  "message.aamoreadditions.upgrade_wrench.settings.unsupported": "This block has no copyable settings."
 }

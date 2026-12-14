@@ -45,7 +45,7 @@
   "gui.aamoreadditions.alloyfurnace.mode.switch": "按下切换至%s",
   "block.aamoreadditions.decorative_machine_casing": "装饰用机器外壳",
   "container.aamoreadditions.casing_cross": "充能台",
-  "item.aamoreadditions.upgrade_wrench": "升级插件扳手",
+  "item.aamoreadditions.upgrade_wrench": "高级扳手",
   "tooltip.aamoreadditions.upgrade_wrench.recorded": "已记录升级槽位状态：",
   "tooltip.aamoreadditions.upgrade_wrench.empty": "空",
   "message.aamoreadditions.upgrade_wrench.recorded": "升级槽位状态已记录。",
@@ -95,5 +95,14 @@
   "gui.aamoreadditions.p2p.extract_rate.unit": "tick",
   "gui.aamoreadditions.p2p.extract_amount": "每次抽取数量",
   "gui.aamoreadditions.p2p.extract_amount.tooltip": "每次抽取的物品数量上限（0 = 无上限）",
-  "gui.aamoreadditions.p2p.channel": "频道"
+  "gui.aamoreadditions.p2p.channel": "频道",
+  "tooltip.aamoreadditions.upgrade_wrench.mode.current": "当前模式：%s",
+  "tooltip.aamoreadditions.upgrade_wrench.mode.relay": "改良版中继器连接",
+  "tooltip.aamoreadditions.upgrade_wrench.mode.settings": "复制机器设置",
+  "tooltip.aamoreadditions.upgrade_wrench.mode.upgrades": "复制升级插件",
+  "tooltip.aamoreadditions.upgrade_wrench.mode.dismantle": "拆卸",
+  "message.aamoreadditions.upgrade_wrench.settings.recorded": "机器设置已记录。",
+  "message.aamoreadditions.upgrade_wrench.settings.applied": "机器设置已应用。",
+  "message.aamoreadditions.upgrade_wrench.settings.wrong_block": "设置只能应用到同一种方块。",
+  "message.aamoreadditions.upgrade_wrench.settings.unsupported": "此方块没有可复制的设置。"
 }
