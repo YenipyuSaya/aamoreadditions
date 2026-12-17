@@ -118,6 +118,14 @@ public final class UpgradeWrenchItem extends Item {
                         boolean inRange = distanceSq <= range;
                         if (sameWorld && sameType && inRange) {
                             boolean wereConnected = alreadyConnected(world, savedPos, pos);
+                            // Cap check for the failure message; the authoritative cap/distance check and
+                            // order recording are done on the relay handler for every tool.
+                            if (!wereConnected
+                                    && !com.aamoreadditions.laser.LaserConnections.inSameNetwork(world, savedPos, pos)
+                                    && !com.aamoreadditions.laser.LaserConnections.canConnect(world, savedPos, pos, player)) {
+                                clearRelayStaging(stack);
+                                return InteractionResult.SUCCESS;
+                            }
                             boolean ok = ActuallyAdditionsAPI.connectionHandler.addConnection(
                                     savedPos, pos, relay.type, world, false, true);
                             if (ok) {

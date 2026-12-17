@@ -240,7 +240,7 @@ Heat speed-line lava protection, and dependency-only I/O/cooldown settings are d
 retained even when their defaults are neutral or independent mode does not use them.
 
 
-Casing Cross speed settings are `[casing_cross.speed_upgrade_machine_1/2/3]` →
+Compact Empowerer speed settings are `[compact_empowerer.speed_upgrade_machine_1/2/3]` →
 `speed_multiplier`, default 1.5/2/3 respectively, range 0.01–100000, under the ordinary
 live SERVER spec. Runtime and menu Info share `CrossEffects`; it does not read processor
 settings. Jade continues to show the actual server-selected plugin icons/counts, not a

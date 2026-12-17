@@ -17,5 +17,7 @@ public final class ModScreens {
         event.register(ModMenus.CASING_CROSS.get(), CasingCrossScreen::new);
         event.register(ModMenus.ITEM_LASER_RELAY.get(), ItemLaserRelayScreen::new);
         event.register(ModMenus.ADVANCED_ITEM_LASER_RELAY_P2P.get(), AdvancedItemLaserRelayScreen::new);
+        event.register(ModMenus.ENERGY_LASER_RELAY.get(), EnergyLaserRelayScreen::new);
+        event.register(ModMenus.FLUID_LASER_RELAY.get(), FluidLaserRelayScreen::new);
     }
 }

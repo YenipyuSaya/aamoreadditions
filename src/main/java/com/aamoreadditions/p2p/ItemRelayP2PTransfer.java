@@ -245,6 +245,13 @@ public final class ItemRelayP2PTransfer {
         return bs.hasProperty(BlockStateProperties.FACING) ? bs.getValue(BlockStateProperties.FACING) : Direction.UP;
     }
 
+    /** True when the base face exposes an item handler (absence of interface excludes judgement). */
+    static boolean hasItemInterface(TileEntityLaserRelayItem relay) {
+        if (!(relay.getLevel() instanceof ServerLevel level)) return false;
+        BlockCapabilityCache<IItemHandler, Direction> cap = containerCap(level, relay);
+        return cap != null && cap.getCapability() != null;
+    }
+
     private static BlockCapabilityCache<IItemHandler, Direction> containerCap(ServerLevel level, TileEntityLaserRelayItem relay) {
         Direction facing = facing(relay);
         BlockPos base = relay.getBlockPos().relative(facing.getOpposite());
@@ -529,9 +536,11 @@ public final class ItemRelayP2PTransfer {
                 List<Node> section = P2PDistribution.section(self, NEIGHBOURS, IS_RM, null);
                 boolean gov = ItemRelayP2P.isGoverning(tile);
                 String ch = ItemRelayP2P.channel(tile);
-                List<Node> oms = P2PDistribution.compatible(section, n -> n.role == P2PRouting.Role.EXPORT,
+                List<Node> oms = P2PDistribution.compatible(section,
+                        n -> n.role == P2PRouting.Role.EXPORT && hasItemInterface(n.tile),
                         gov, ch, n -> ItemRelayP2P.isGoverning(n.tile), n -> ItemRelayP2P.channel(n.tile));
-                List<Node> ems = P2PDistribution.compatible(section, n -> n.role == P2PRouting.Role.EXTRACT,
+                List<Node> ems = P2PDistribution.compatible(section,
+                        n -> n.role == P2PRouting.Role.EXTRACT && hasItemInterface(n.tile),
                         gov, ch, n -> ItemRelayP2P.isGoverning(n.tile), n -> ItemRelayP2P.channel(n.tile));
                 // Farther duplicate direct links do not count on this EM's / this OM's direct line.
                 if (self.role == P2PRouting.Role.EXTRACT) oms.removeIf(n -> self.invalidOms.contains(n.pos));

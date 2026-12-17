@@ -63,9 +63,17 @@
     "TileEntityPhantomRedstonefaceMixin",
     "TileEntityPhantomfaceCapListenerMixin",
     "TileEntityLaserRelayItemMixin",
+    "ItemLaserWrenchMixin",
+    "LaserRelayConnectionHandlerMixin",
+    "TileEntityLaserRelayMixin",
+    "TileEntityLaserRelayFluidsMixin",
+    "TileEntityLaserRelayEnergyMixin",
+    "TileEntityLaserRelayEnergyAdvancedMixin",
+    "TileEntityLaserRelayEnergyExtremeMixin",
     "TileEntityLaserRelayItemAdvancedMixin",
     "BlockLaserRelayMixin",
-    "TileEntityItemInterfaceMixin"
+    "TileEntityItemInterfaceMixin",
+    "ModConfigSpecCompactEmpowererMigrationMixin"
   ],
   "client": [
     "AbstractContainerScreenMixin",

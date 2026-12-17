@@ -40,8 +40,19 @@ public abstract class AbstractContainerScreenMixin {
 
     @org.spongepowered.asm.mixin.Unique
     private boolean aamoreadditions$overSettingsPanel(double mx, double my) {
-        return this instanceof com.aamoreadditions.client.P2PSettingsPanel.Host host
-                && host.aamoreadditions$settingsPanel().isOver(mx, my);
+        if (this instanceof com.aamoreadditions.client.P2PSettingsPanel.Host host
+                && host.aamoreadditions$settingsPanel().isOver(mx, my)) {
+            return true;
+        }
+        if ((Object) this instanceof com.aamoreadditions.client.screen.EnergyLaserRelayScreen energy
+                && energy.aamoreadditions$laserSettingsPanel().isOver(mx, my)) {
+            return true;
+        }
+        if ((Object) this instanceof com.aamoreadditions.client.screen.FluidLaserRelayScreen fluid
+                && fluid.aamoreadditions$laserSettingsPanel().isOver(mx, my)) {
+            return true;
+        }
+        return false;
     }
 
     /** No slot hover/highlight/tooltip/hotbar-swap target under the P2P settings panel. */

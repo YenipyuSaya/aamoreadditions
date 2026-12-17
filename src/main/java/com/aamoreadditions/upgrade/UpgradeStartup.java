@@ -12,7 +12,7 @@ import java.util.*;
  * snapshot to joining clients; changing the TOML during a session cannot change policy. */
 @EventBusSubscriber(modid = AAMoreAdditions.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class UpgradeStartup {
-    public static final List<String> KEYS = List.of("crusher","crusher_double","powered_furnace","coal_generator","oil_generator","heat_collector","leaf_generator","energizer","alloy_furnace","casing_cross","farmer","vertical_digger");
+    public static final List<String> KEYS = List.of("crusher","crusher_double","powered_furnace","coal_generator","oil_generator","heat_collector","leaf_generator","energizer","alloy_furnace","compact_empowerer","farmer","vertical_digger");
     public static final ModConfigSpec SPEC;
     private static final ModConfigSpec.BooleanValue DEPENDENCY;
     private static final List<ModConfigSpec.IntValue> SLOTS = new ArrayList<>();
@@ -47,7 +47,7 @@ public final class UpgradeStartup {
     public static void resetClient() { current = local; }
     public static int slots(Object holder) {
         String key;
-        if (holder instanceof SpeedOnlyHolder) key = "casing_cross";
+        if (holder instanceof SpeedOnlyHolder) key = "compact_empowerer";
         else if (holder instanceof com.aamoreadditions.block.AlloyFurnaceBlockEntity) key = "alloy_furnace";
         else if (holder instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityFarmer) key = "farmer";
         else if (holder instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityVerticalDigger) key = "vertical_digger";

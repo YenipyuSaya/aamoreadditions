@@ -1,5 +1,6 @@
 package com.aamoreadditions.mixin;
 
+import com.aamoreadditions.laser.LaserRelayCommon;
 import com.aamoreadditions.p2p.ItemRelayP2P;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -44,7 +45,7 @@ public abstract class RenderLaserRelayMixin {
         // Mixed pairs always use the grey pulse, even when both ends have the invisibility
         // upgrade. AA's visibility rule (only drawn with goggles etc.) and its 0.1 alpha for
         // invisible beams are decided before this call and are left untouched.
-        if (ItemRelayP2P.shouldGreyLaser(tile, secondTile)) {
+        if (ItemRelayP2P.shouldGreyLaser(tile, secondTile) || LaserRelayCommon.shouldGreyLaser(tile, secondTile)) {
             used = aamoreadditions$greyPulse(tile.getLevel(), partialTicks);
         }
         original.call(matrices, buffer, start, end, rotationTime, used, alpha, beamWidth);

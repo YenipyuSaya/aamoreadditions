@@ -22,7 +22,7 @@ class EnglishConfigTest {
             var matcher=Pattern.compile("\\(\"([a-z0-9_]+)\"").matcher(source(name));
             while(matcher.find())keys.add(matcher.group(1));
         }
-        keys.addAll(List.of("slots","alloy_furnace","casing_cross","canola_oil","refined_canola_oil","crystallized_oil","empowered_oil"));
+        keys.addAll(List.of("slots","alloy_furnace","compact_empowerer","canola_oil","refined_canola_oil","crystallized_oil","empowered_oil"));
         assertTrue(keys.size()>=45);
         for(var key:keys) {
             var label=EnglishConfigNames.label(key);assertFalse(label.isBlank(),key);

@@ -148,6 +148,173 @@ public final class ModNetwork {
         player.containerMenu.broadcastChanges();
     }
 
+    /** Client → server: cycle energy/fluid laser-relay button (kind 0=energy, 1=fluid). */
+    public record LaserSettingPayload(net.minecraft.core.BlockPos pos, int setting, int step, int kind) implements CustomPacketPayload {
+        public static final Type<LaserSettingPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "laser_setting"));
+        public static final StreamCodec<ByteBuf, LaserSettingPayload> CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, LaserSettingPayload::pos,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, LaserSettingPayload::setting,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, LaserSettingPayload::step,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, LaserSettingPayload::kind,
+                LaserSettingPayload::new);
+        @Override public Type<LaserSettingPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Client → server: set one fluid-filter slot on a fluid laser relay.
+     * {@code slot} = -1 means the next empty slot in order (JEI + / shift-fill).
+     * Empty {@code fluidId} clears {@code slot} when slot >= 0.
+     */
+    public record LaserFluidFilterPayload(net.minecraft.core.BlockPos pos, int slot, String fluidId) implements CustomPacketPayload {
+        public static final Type<LaserFluidFilterPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "laser_fluid_filter"));
+        public static final StreamCodec<ByteBuf, LaserFluidFilterPayload> CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, LaserFluidFilterPayload::pos,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, LaserFluidFilterPayload::slot,
+                net.minecraft.network.codec.ByteBufCodecs.stringUtf8(128), LaserFluidFilterPayload::fluidId,
+                LaserFluidFilterPayload::new);
+        @Override public Type<LaserFluidFilterPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Client → server: JEI put an item into an item laser-relay filter slot.
+     * {@code slot} >= 0 sets that exact filter slot; {@code slot} = -1 puts the item into the
+     * first empty P2P filter slot (JEI Shift+left-click / "+"), P2P menus only.
+     */
+    public record LaserItemFilterPayload(net.minecraft.core.BlockPos pos, int slot, net.minecraft.world.item.ItemStack stack) implements CustomPacketPayload {
+        public static final Type<LaserItemFilterPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "laser_item_filter"));
+        public static final StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, LaserItemFilterPayload> CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, LaserItemFilterPayload::pos,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, LaserItemFilterPayload::slot,
+                net.minecraft.world.item.ItemStack.OPTIONAL_STREAM_CODEC, LaserItemFilterPayload::stack,
+                LaserItemFilterPayload::new);
+        @Override public Type<LaserItemFilterPayload> type() { return TYPE; }
+    }
+
+    /**
+     * Server side of {@link LaserItemFilterPayload}. Only for the item relay in the player's open menu.
+     * <ul>
+     *   <li>{@code ItemLaserRelayMenu}: P2P on only, slots 0..11 (P2P filter).</li>
+     *   <li>{@code AdvancedItemLaserRelayMenu}: P2P on, slots 0..23 (P2P filter).</li>
+     *   <li>{@code ContainerLaserRelayItemWhitelist}: P2P off, slots 0..11 = left/inbound, 12..23 = right/outbound;
+     *       only exact slots (Shift+left-click and "+" are not offered there).</li>
+     * </ul>
+     * {@code slot} = -1 uses the same duplicate rule as {@code P2PFilterSlots} shift-click.
+     */
+    static void applyItemFilter(net.minecraft.world.entity.player.Player player, LaserItemFilterPayload p) {
+        if (player == null || p.stack() == null || p.stack().isEmpty()) return;
+        var be = player.level().getBlockEntity(p.pos());
+        if (!(be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayItem tile)) return;
+        if (!com.aamoreadditions.p2p.ItemRelayP2P.isMenuFor(player, tile)) return;
+        var menu = player.containerMenu;
+        if (!menu.stillValid(player)) return;
+        net.minecraft.world.item.ItemStack stack = p.stack().copyWithCount(1);
+        int slot = p.slot();
+        boolean changed = false;
+
+        if (menu instanceof com.aamoreadditions.menu.ItemLaserRelayMenu
+                || menu instanceof com.aamoreadditions.menu.AdvancedItemLaserRelayMenu) {
+            if (!com.aamoreadditions.p2p.ItemRelayP2P.isEnabled(tile)) return;
+            int count = menu instanceof com.aamoreadditions.menu.ItemLaserRelayMenu
+                    ? com.aamoreadditions.menu.ItemLaserRelayMenu.FILTER_SLOTS
+                    : com.aamoreadditions.menu.AdvancedItemLaserRelayMenu.FILTER_SLOTS;
+            if (slot >= 0) {
+                changed = setItemFilterSlot(menu, slot, count, stack);
+            } else {
+                var filter = com.aamoreadditions.p2p.ItemRelayP2P.p2pFilter(tile);
+                if (filter == null || com.aamoreadditions.menu.P2PFilterSlots.alreadyPresent(filter, stack)) return;
+                for (int i = 0; i < count; i++) {
+                    var fs = menu.getSlot(i);
+                    if (!fs.isActive() || fs.hasItem()) continue;
+                    changed = setItemFilterSlot(menu, i, count, stack);
+                    break;
+                }
+            }
+        } else if (menu instanceof de.ellpeck.actuallyadditions.mod.inventory.ContainerLaserRelayItemWhitelist) {
+            if (com.aamoreadditions.p2p.ItemRelayP2P.isEnabled(tile)) return;
+            if (slot < 0) return; // Shift+left-click / "+" disabled in non-P2P mode
+            changed = setItemFilterSlot(menu, slot, 24, stack);
+        }
+        if (!changed) return;
+        tile.setChanged();
+        tile.sendUpdate();
+        menu.broadcastChanges();
+    }
+
+    private static boolean setItemFilterSlot(net.minecraft.world.inventory.AbstractContainerMenu menu, int slot, int count,
+                                             net.minecraft.world.item.ItemStack stack) {
+        if (slot < 0 || slot >= count || slot >= menu.slots.size()) return false;
+        var s = menu.getSlot(slot);
+        if (!(s instanceof de.ellpeck.actuallyadditions.mod.inventory.slot.SlotFilter) || !s.isActive()) return false;
+        s.set(stack.copyWithCount(1));
+        return true;
+    }
+
+    /** Client → server: energy/fluid laser-relay text field (kind 0=energy, 1=fluid). */
+    public record LaserTextPayload(net.minecraft.core.BlockPos pos, int field, String value, int kind) implements CustomPacketPayload {
+        public static final Type<LaserTextPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "laser_text"));
+        public static final StreamCodec<ByteBuf, LaserTextPayload> CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, LaserTextPayload::pos,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, LaserTextPayload::field,
+                net.minecraft.network.codec.ByteBufCodecs.stringUtf8(64), LaserTextPayload::value,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, LaserTextPayload::kind,
+                LaserTextPayload::new);
+        @Override public Type<LaserTextPayload> type() { return TYPE; }
+    }
+
+    static void changeLaserSetting(net.minecraft.world.entity.player.Player player, LaserSettingPayload p) {
+        var be = player.level().getBlockEntity(p.pos());
+        if (p.kind() == 0 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy tile
+                && com.aamoreadditions.laser.EnergyRelay.isMenuFor(player, tile)) {
+            com.aamoreadditions.laser.EnergyRelay.cycleSetting(tile, p.setting(), p.step());
+        } else if (p.kind() == 1 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids tile
+                && com.aamoreadditions.laser.FluidRelay.isMenuFor(player, tile)) {
+            com.aamoreadditions.laser.FluidRelay.cycleSetting(tile, p.setting(), p.step());
+        }
+    }
+
+    static void applyFluidFilter(net.minecraft.world.entity.player.Player player, LaserFluidFilterPayload p) {
+        var be = player.level().getBlockEntity(p.pos());
+        if (!(be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids tile)) return;
+        if (!com.aamoreadditions.laser.FluidRelay.isMenuFor(player, tile)) return;
+        var filter = com.aamoreadditions.laser.FluidRelay.fluidFilter(tile);
+        String raw = p.fluidId() == null ? "" : p.fluidId().trim();
+        if (p.slot() < 0) {
+            if (raw.isEmpty()) return;
+            var id = net.minecraft.resources.ResourceLocation.tryParse(raw);
+            if (id == null || !net.minecraft.core.registries.BuiltInRegistries.FLUID.containsKey(id)) return;
+            if (filter.contains(id)) return;
+            int empty = filter.nextEmpty();
+            if (empty < 0) return;
+            filter.set(empty, id);
+        } else {
+            if (p.slot() >= com.aamoreadditions.laser.FluidFilter.SLOTS) return;
+            if (raw.isEmpty()) {
+                filter.clear(p.slot());
+            } else {
+                var id = net.minecraft.resources.ResourceLocation.tryParse(raw);
+                if (id == null || !net.minecraft.core.registries.BuiltInRegistries.FLUID.containsKey(id)) return;
+                filter.set(p.slot(), id);
+            }
+        }
+        com.aamoreadditions.laser.FluidTransfer.invalidate();
+        tile.setChanged();
+        tile.sendUpdate();
+        if (player.containerMenu instanceof com.aamoreadditions.menu.FluidLaserRelayMenu menu && menu.tile == tile) {
+            menu.refreshGhosts();
+        }
+    }
+
+    static void changeLaserText(net.minecraft.world.entity.player.Player player, LaserTextPayload p) {
+        var be = player.level().getBlockEntity(p.pos());
+        if (p.kind() == 0 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy tile
+                && com.aamoreadditions.laser.EnergyRelay.isMenuFor(player, tile)) {
+            com.aamoreadditions.laser.EnergyRelay.setTextSetting(tile, p.field(), p.value());
+        } else if (p.kind() == 1 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids tile
+                && com.aamoreadditions.laser.FluidRelay.isMenuFor(player, tile)) {
+            com.aamoreadditions.laser.FluidRelay.setTextSetting(tile, p.field(), p.value());
+        }
+    }
+
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("4").playToClient(UpgradePolicyPayload.TYPE, UpgradePolicyPayload.CODEC,
@@ -165,6 +332,14 @@ public final class ModNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> changeP2PSetting(ctx.player(), payload)));
         event.registrar("1").optional().playToServer(P2PTextPayload.TYPE, P2PTextPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> changeP2PText(ctx.player(), payload)));
+        event.registrar("1").optional().playToServer(LaserSettingPayload.TYPE, LaserSettingPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> changeLaserSetting(ctx.player(), payload)));
+        event.registrar("1").optional().playToServer(LaserTextPayload.TYPE, LaserTextPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> changeLaserText(ctx.player(), payload)));
+        event.registrar("1").optional().playToServer(LaserFluidFilterPayload.TYPE, LaserFluidFilterPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> applyFluidFilter(ctx.player(), payload)));
+        event.registrar("1").optional().playToServer(LaserItemFilterPayload.TYPE, LaserItemFilterPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> applyItemFilter(ctx.player(), payload)));
         event.registrar("1").optional().playToServer(EmpowererTransferPayload.TYPE, EmpowererTransferPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> com.aamoreadditions.menu.EmpowererTransfer.apply(ctx.player(), payload.recipeId())));
         event.registrar("1").optional().playToServer(WrenchModePayload.TYPE, WrenchModePayload.CODEC,

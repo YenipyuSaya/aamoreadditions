@@ -1,8 +1,12 @@
 package com.aamoreadditions.item;
 
 import com.aamoreadditions.farmer.FarmerRingInventory;
+import com.aamoreadditions.laser.EnergyTransfer;
+import com.aamoreadditions.laser.FluidTransfer;
 import com.aamoreadditions.p2p.ItemRelayP2P;
 import com.aamoreadditions.p2p.ItemRelayP2PTransfer;
+import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy;
+import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids;
 import com.aamoreadditions.structure.CasingCrossData;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityBase;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayItem;
@@ -42,6 +46,7 @@ public final class WrenchSettings {
             "FuelUsage", "CurrentEnergy", "ProducePerTick", "Timer", "Animals",
             "currentRecipe",
             ItemRelayP2P.KEY_POLL_POINTER,
+            com.aamoreadditions.laser.LaserRelayCommon.KEY_POLL_POINTER,
             ItemRelayP2P.KEY_POWERED,
             ItemRelayP2P.KEY_GOVERNING,
             ItemRelayP2P.KEY_DIST_FLAGS,
@@ -116,6 +121,8 @@ public final class WrenchSettings {
             ItemRelayP2P.notifyInterfaces(itemRelay);
             ItemRelayP2PTransfer.invalidate();
         }
+        if (be instanceof TileEntityLaserRelayEnergy) EnergyTransfer.invalidate();
+        if (be instanceof TileEntityLaserRelayFluids) FluidTransfer.invalidate();
         return true;
     }
 

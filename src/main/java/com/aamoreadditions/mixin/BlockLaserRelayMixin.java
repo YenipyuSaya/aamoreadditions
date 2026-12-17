@@ -1,10 +1,16 @@
 package com.aamoreadditions.mixin;
 
+import com.aamoreadditions.laser.EnergyRelay;
+import com.aamoreadditions.laser.FluidRelay;
 import com.aamoreadditions.p2p.ItemRelayP2P;
+import com.aamoreadditions.item.UpgradeWrenchItem;
+import com.aamoreadditions.item.WrenchMode;
 import de.ellpeck.actuallyadditions.mod.blocks.BlockLaserRelay;
 import de.ellpeck.actuallyadditions.mod.blocks.base.FullyDirectionalBlock;
 import de.ellpeck.actuallyadditions.mod.items.ItemLaserWrench;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay;
+import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy;
+import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayItem;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayItemAdvanced;
 import net.minecraft.core.BlockPos;
@@ -47,6 +53,11 @@ public abstract class BlockLaserRelayMixin extends FullyDirectionalBlock.Contain
     private void aamoreadditions$openAdvanced(ItemStack stack, BlockState state, Level world, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit,
                                               CallbackInfoReturnable<ItemInteractionResult> cir) {
+        if (aamoreadditions$mainHandRelayWrench(stack, hand)) {
+            // Main-hand Advanced Wrench in Improved Relay Connector mode: let the wrench item connect instead of opening a GUI.
+            cir.setReturnValue(ItemInteractionResult.FAIL);
+            return;
+        }
         BlockEntity tile = world.getBlockEntity(pos);
         if (tile instanceof TileEntityLaserRelayItemAdvanced advanced && ItemRelayP2P.isEnabled(advanced)) {
             ItemRelayP2P.openAdvanced(world, player, advanced);
@@ -60,9 +71,16 @@ public abstract class BlockLaserRelayMixin extends FullyDirectionalBlock.Contain
                                                       CallbackInfoReturnable<ItemInteractionResult> cir) {
         if (cir.getReturnValue() != ItemInteractionResult.FAIL) return;
         if (stack.getItem() instanceof ItemLaserWrench) return;
+        if (aamoreadditions$mainHandRelayWrench(stack, hand)) return; // FAIL: the wrench item's useOn connects
         BlockEntity tile = world.getBlockEntity(pos);
         if (tile instanceof TileEntityLaserRelayItem item && !(item instanceof TileEntityLaserRelayItemAdvanced)) {
             ItemRelayP2P.openRegular(world, player, item);
+            cir.setReturnValue(ItemInteractionResult.SUCCESS);
+        } else if (tile instanceof TileEntityLaserRelayEnergy energy) {
+            EnergyRelay.open(world, player, energy);
+            cir.setReturnValue(ItemInteractionResult.SUCCESS);
+        } else if (tile instanceof TileEntityLaserRelayFluids fluid) {
+            FluidRelay.open(world, player, fluid);
             cir.setReturnValue(ItemInteractionResult.SUCCESS);
         }
     }
@@ -94,6 +112,26 @@ public abstract class BlockLaserRelayMixin extends FullyDirectionalBlock.Contain
             ItemRelayP2P.openRegular(world, player, item);
             return InteractionResult.SUCCESS;
         }
+        if (relay instanceof TileEntityLaserRelayEnergy energy) {
+            EnergyRelay.open(world, player, energy);
+            return InteractionResult.SUCCESS;
+        }
+        if (relay instanceof TileEntityLaserRelayFluids fluid) {
+            FluidRelay.open(world, player, fluid);
+            return InteractionResult.SUCCESS;
+        }
         return super.useWithoutItem(state, world, pos, player, hit);
+    }
+
+    /**
+     * True when the main hand holds the Advanced Wrench in Improved Relay Connector mode.
+     * Offhand is intentionally excluded: a direct right-click then opens the GUI (via the main-hand pass),
+     * while sneak-right-click skips block use and reaches the offhand wrench's connection.
+     */
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean aamoreadditions$mainHandRelayWrench(ItemStack stack, InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND
+                && stack.getItem() instanceof UpgradeWrenchItem
+                && WrenchMode.of(stack) == WrenchMode.RELAY;
     }
 }

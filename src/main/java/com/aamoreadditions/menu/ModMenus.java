@@ -14,13 +14,19 @@ public final class ModMenus {
             MENUS.register("alloyfurnace", () -> IMenuTypeExtension.create(AlloyFurnaceMenu::fromNetwork));
 
     public static final DeferredHolder<MenuType<?>, MenuType<CasingCrossMenu>> CASING_CROSS =
-            MENUS.register("casing_cross", () -> IMenuTypeExtension.create(CasingCrossMenu::fromNetwork));
+            MENUS.register("compact_empowerer", () -> IMenuTypeExtension.create(CasingCrossMenu::fromNetwork));
 
     public static final DeferredHolder<MenuType<?>, MenuType<ItemLaserRelayMenu>> ITEM_LASER_RELAY =
             MENUS.register("item_laser_relay", () -> IMenuTypeExtension.create(ItemLaserRelayMenu::fromNetwork));
 
     public static final DeferredHolder<MenuType<?>, MenuType<AdvancedItemLaserRelayMenu>> ADVANCED_ITEM_LASER_RELAY_P2P =
             MENUS.register("advanced_item_laser_relay_p2p", () -> IMenuTypeExtension.create(AdvancedItemLaserRelayMenu::fromNetwork));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<EnergyLaserRelayMenu>> ENERGY_LASER_RELAY =
+            MENUS.register("energy_laser_relay", () -> IMenuTypeExtension.create(EnergyLaserRelayMenu::fromNetwork));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<FluidLaserRelayMenu>> FLUID_LASER_RELAY =
+            MENUS.register("fluid_laser_relay", () -> IMenuTypeExtension.create(FluidLaserRelayMenu::fromNetwork));
 
     private ModMenus() {}
 
