@@ -36,9 +36,10 @@ import java.util.WeakHashMap;
  *       more than one cooldown passes without a real push. Push state is saved with the block.</li>
  *   <li>Active extraction is deferred to the end of the server level tick so a same-tick real
  *       push can cancel it before it runs.</li>
- *   <li>BOTH prefers extraction when other ports have demand; otherwise it acts as output.
- *       When demand is only other BOTH relays, earlier coordinate rank may send to later; later
- *       must not extract toward earlier.</li>
+ *   <li>BOTH extracts only when it has an allowed receiver (see {@link #canSendTo}); otherwise it
+ *       acts as output. The coordinate lock applies only between two BOTH relays whose bases are
+ *       both bidirectional storages (canExtract and canReceive): earlier rank (Y, Z, X) may send
+ *       to later, later may not send back. Every other combination ignores coordinates.</li>
  *   <li>Several bases on one machine: even split while the machine has room for all planned
  *       inputs; otherwise only the best relay by coordinate order (Y, Z, X, smaller first)
  *       delivers, up to the remaining room, and the rest stays in the source.</li>
@@ -167,66 +168,50 @@ public final class EnergyTransfer {
         return level.getCapability(Capabilities.EnergyStorage.BLOCK, base, LaserRelayCommon.baseTouchFace(relay));
     }
 
-    private static boolean canReceiveNow(Level level, TileEntityLaserRelayEnergy relay) {
-        IEnergyStorage cap = machineCap(level, relay);
-        return cap != null && cap.canReceive() && cap.receiveEnergy(Integer.MAX_VALUE, true) > 0;
-    }
-
-    private static int compareRelayRank(TileEntityLaserRelayEnergy a, TileEntityLaserRelayEnergy b) {
-        BlockPos pa = a.getBlockPos();
-        BlockPos pb = b.getBlockPos();
-        return EnergyShareMath.compareRank(
-                new int[]{pa.getY(), pa.getZ(), pa.getX()},
-                new int[]{pb.getY(), pb.getZ(), pb.getX()});
+    /** Base storage that can both give and take energy (a battery-like block). */
+    private static boolean isBidirectionalStorage(IEnergyStorage cap) {
+        return cap != null && cap.canExtract() && cap.canReceive();
     }
 
     /**
-     * Demand seen by {@code relay}: some reachable other port whose base can accept energy now.
-     * When demand includes any non-BOTH receiver, behaviour is unchanged (OUTPUT_ONLY counts;
-     * BOTH counts only when that BOTH would itself accept — recursive).
-     * When demand is solely other BOTH relays: earlier coordinate rank (Y,Z,X smaller first) may
-     * send to a later-ranked BOTH; a later-ranked BOTH does not treat an earlier one as demand.
+     * Coordinate lock rule for energy sent from {@code origin} to {@code receiver}: blocked only
+     * when both relays are BOTH, both bases are bidirectional storages, and origin ranks later
+     * than receiver (rank order Y, Z, X, smaller first).
      */
-    private static boolean hasDemand(Cache c, Level level, TileEntityLaserRelayEnergy relay, Set<BlockPos> visiting) {
-        boolean anyOutputOnly = false;
-        List<TileEntityLaserRelayEnergy> bothReceivers = new ArrayList<>();
-        for (Node n : reachable(c, relay)) {
-            TileEntityLaserRelayEnergy r = n.tile;
-            Mode m = EnergyRelay.mode(r);
-            if (m == Mode.INPUT_ONLY) continue;
-            if (!canReceiveNow(level, r)) continue;
-            if (m == Mode.OUTPUT_ONLY) anyOutputOnly = true;
-            else bothReceivers.add(r);
-        }
-
-        if (anyOutputOnly) {
-            // Non-BOTH is part of demand: keep previous recursive BOTH rule.
-            for (Node n : reachable(c, relay)) {
-                TileEntityLaserRelayEnergy r = n.tile;
-                Mode m = EnergyRelay.mode(r);
-                if (m == Mode.INPUT_ONLY) continue;
-                if (!canReceiveNow(level, r)) continue;
-                if (m == Mode.OUTPUT_ONLY) return true;
-                if (!visiting.add(n.pos)) continue;
-                boolean otherDemand = hasDemand(c, level, r, visiting);
-                visiting.remove(n.pos);
-                if (!otherDemand) return true;
-            }
-            return false;
-        }
-
-        // Demand consists solely of other BOTH relays (or none).
-        for (TileEntityLaserRelayEnergy r : bothReceivers) {
-            // Earlier-ranked may send to later-ranked.
-            if (compareRelayRank(relay, r) < 0) return true;
-        }
-        return false;
+    static boolean canSendTo(Mode originMode, IEnergyStorage originCap, BlockPos originPos,
+                             Mode receiverMode, IEnergyStorage receiverCap, BlockPos receiverPos) {
+        if (originMode != Mode.BOTH || receiverMode != Mode.BOTH) return true;
+        if (!isBidirectionalStorage(originCap) || !isBidirectionalStorage(receiverCap)) return true;
+        return EnergyShareMath.compareRank(
+                new int[]{originPos.getY(), originPos.getZ(), originPos.getX()},
+                new int[]{receiverPos.getY(), receiverPos.getZ(), receiverPos.getX()}) < 0;
     }
 
-    private static boolean bothAccepts(Cache c, Level level, TileEntityLaserRelayEnergy relay) {
-        Set<BlockPos> visiting = new HashSet<>();
-        visiting.add(relay.getBlockPos());
-        return !hasDemand(c, level, relay, visiting);
+    /**
+     * A reachable relay may receive from {@code origin} when it is redstone-active, on the same
+     * channel, not INPUT_ONLY, its base can accept {@code amount} now, and the coordinate lock
+     * ({@link #canSendTo}) allows it.
+     */
+    private static boolean allowedReceiver(Level level, TileEntityLaserRelayEnergy origin, IEnergyStorage originCap,
+                                           TileEntityLaserRelayEnergy r, String originCh, int amount) {
+        if (!EnergyRelay.isRedstoneActive(r)) return false;
+        if (LaserRelayCommon.channelMismatch(originCh, EnergyRelay.channel(r))) return false;
+        if (EnergyRelay.mode(r) == Mode.INPUT_ONLY) return false;
+        IEnergyStorage cap = machineCap(level, r);
+        if (cap == null || !cap.canReceive()) return false;
+        if (cap.receiveEnergy(amount, true) <= 0) return false;
+        return canSendTo(EnergyRelay.mode(origin), originCap, origin.getBlockPos(),
+                EnergyRelay.mode(r), cap, r.getBlockPos());
+    }
+
+    /** BOTH with no allowed receiver does not extract and acts as output instead. */
+    private static boolean hasAllowedReceiver(Cache c, Level level, TileEntityLaserRelayEnergy origin,
+                                              IEnergyStorage originCap) {
+        String originCh = EnergyRelay.channel(origin);
+        for (Node n : reachable(c, origin)) {
+            if (allowedReceiver(level, origin, originCap, n.tile, originCh, Integer.MAX_VALUE)) return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ active extraction
@@ -260,13 +245,8 @@ public final class EnergyTransfer {
 
         if (mode == Mode.BOTH) {
             Cache c = ensureCache(tile, network);
-            Set<BlockPos> visiting = new HashSet<>();
-            visiting.add(tile.getBlockPos());
-            boolean demand = hasDemand(c, level, tile, visiting);
-            // No demand: act as output (receive from others), do not extract.
-            if (!demand) return;
-            // Demand but base empty: act as laser relay only.
-            if (available <= 0) return;
+            // No allowed receiver: act as output (receive from others), do not extract.
+            if (!hasAllowedReceiver(c, level, tile, source)) return;
         }
         if (available <= 0) return;
         // Defer until level tick end so a same-tick real push can cancel this extract.
@@ -363,18 +343,12 @@ public final class EnergyTransfer {
         String originCh = EnergyRelay.channel(origin);
         Direction originBase = LaserRelayCommon.facing(origin).getOpposite();
         List<Node> reach = reachable(c, origin);
-        // The origin's own base can receive external pushes only if pushed from elsewhere (never the case: base face only).
+        IEnergyStorage originCap = machineCap(level, origin);
         for (Node n : reach) {
             TileEntityLaserRelayEnergy r = n.tile;
-            if (!EnergyRelay.isRedstoneActive(r)) continue;
-            if (LaserRelayCommon.channelMismatch(originCh, EnergyRelay.channel(r))) continue;
-            Mode m = EnergyRelay.mode(r);
-            if (m == Mode.INPUT_ONLY) continue;
-            if (m == Mode.BOTH && !bothAccepts(c, level, r)) continue;
+            if (!allowedReceiver(level, origin, originCap, r, originCh, maxTransfer)) continue;
             Direction baseSide = LaserRelayCommon.facing(r).getOpposite();
             IEnergyStorage cap = machineCap(level, r);
-            if (cap == null || !cap.canReceive()) continue;
-            if (cap.receiveEnergy(maxTransfer, true) <= 0) continue;
             live.add(new Target(r, baseSide, LaserRelayCommon.basePos(r)));
             caps.add(cap);
         }

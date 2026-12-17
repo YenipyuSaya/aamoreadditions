@@ -153,11 +153,72 @@ public final class FluidTransfer {
         return f == null || f.check(stack);
     }
 
-    /** Simulated room of {@code r}'s base for {@code ask}, 0 if its output filter rejects the fluid. */
-    private static int room(ServerLevel level, Node r, FluidStack ask) {
+    /**
+     * Simulated room of {@code r}'s base for {@code ask}, 0 if its output filter rejects the fluid,
+     * limited by {@link #balanceCap} for two BOTH relays on tanks that could pour back and forth.
+     * Single capacity entry for demand checks and every distribution mode.
+     */
+    private static int room(ServerLevel level, Node origin, IFluidHandler source, Node r, FluidStack ask) {
         if (!outputAllowed(r, ask)) return 0;
         IFluidHandler sink = baseFluid(level, r.tile);
-        return sink == null ? 0 : sink.fill(ask, IFluidHandler.FluidAction.SIMULATE);
+        if (sink == null) return 0;
+        int accepted = sink.fill(ask, IFluidHandler.FluidAction.SIMULATE);
+        int sinkAmount = matchingAmount(sink, ask);
+        return Math.min(accepted, balanceCap(FluidRelay.mode(origin.tile), FluidRelay.mode(r.tile),
+                matchingAmount(source, ask), sinkAmount,
+                canReceiveBack(source, ask), canDrainBack(sink, ask)));
+    }
+
+    /**
+     * Max mB {@code origin} may send to {@code receiver} per the BOTH anti-ping-pong rule,
+     * {@link Integer#MAX_VALUE} when the rule does not apply. Between two BOTH relays whose bases
+     * could pour fluid back and forth, fluid only flows from the side holding more to the side
+     * holding less, at most half the difference, so both settle level and stop.
+     */
+    static int balanceCap(Mode originMode, Mode receiverMode,
+                          int sourceAmount, int sinkAmount,
+                          boolean sourceCanReceiveBack, boolean sinkCanDrainBack) {
+        if (originMode != Mode.BOTH || receiverMode != Mode.BOTH) return Integer.MAX_VALUE;
+        if (!sourceCanReceiveBack) return Integer.MAX_VALUE;
+        if (sinkAmount > 0 && !sinkCanDrainBack) return Integer.MAX_VALUE;
+        if (sourceAmount <= sinkAmount) return 0;
+        return (sourceAmount - sinkAmount) / 2;
+    }
+
+    /** Total of fluid matching {@code ask} (same fluid and components) across all tanks, clamped to int. */
+    private static int matchingAmount(IFluidHandler handler, FluidStack ask) {
+        long total = 0;
+        for (int t = 0; t < handler.getTanks(); t++) {
+            FluidStack in = handler.getFluidInTank(t);
+            if (!in.isEmpty() && FluidStack.isSameFluidSameComponents(in, ask)) total += in.getAmount();
+        }
+        return (int) Math.min(total, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Whether {@code source} could accept {@code ask} back. A source that is full cannot show it by
+     * filling, so it counts as able to receive; only a source with free room that still refuses
+     * 1 mB is treated as a fill-rejecting producer.
+     */
+    private static boolean canReceiveBack(IFluidHandler source, FluidStack ask) {
+        FluidStack one = ask.copy();
+        one.setAmount(1);
+        if (source.fill(one, IFluidHandler.FluidAction.SIMULATE) > 0) return true;
+        for (int t = 0; t < source.getTanks(); t++) {
+            FluidStack in = source.getFluidInTank(t);
+            int capacity = source.getTankCapacity(t);
+            if (in.isEmpty() ? capacity > 0
+                    : FluidStack.isSameFluidSameComponents(in, ask) && in.getAmount() < capacity) {
+                return false; // free room, yet fill was refused
+            }
+        }
+        return true; // full
+    }
+
+    private static boolean canDrainBack(IFluidHandler sink, FluidStack ask) {
+        FluidStack one = ask.copy();
+        one.setAmount(1);
+        return !sink.drain(one, IFluidHandler.FluidAction.SIMULATE).isEmpty();
     }
 
     private static int fillSink(ServerLevel level, Node r, FluidStack got) {
@@ -177,7 +238,7 @@ public final class FluidTransfer {
             FluidStack can = source.drain(one, IFluidHandler.FluidAction.SIMULATE);
             if (can.isEmpty()) continue;
             for (Node r : compatible) {
-                if (room(level, r, can) > 0) return true;
+                if (room(level, self, source, r, can) > 0) return true;
             }
         }
         return false;
@@ -293,26 +354,26 @@ public final class FluidTransfer {
         if (compatible.isEmpty()) return 0;
 
         if (mode == FluidDistMode.NEAREST || mode == FluidDistMode.FARTHEST) {
-            return deliverPriority(level, source, simulated, compatible);
+            return deliverPriority(level, extractor, source, simulated, compatible);
         }
         if (mode == FluidDistMode.POLLING || mode == FluidDistMode.POLLING_FORCE) {
             return deliverPolling(level, extractor, source, simulated, compatible, mode.isForce());
         }
         if (mode == FluidDistMode.SPLIT || mode == FluidDistMode.SPLIT_FORCE) {
-            return deliverSplit(level, source, simulated, compatible, mode.isForce());
+            return deliverSplit(level, extractor, source, simulated, compatible, mode.isForce());
         }
         // Sy! never reaches here with its duplicating path; it delivers like Nearest First.
-        return deliverPriority(level, source, simulated, compatible);
+        return deliverPriority(level, extractor, source, simulated, compatible);
     }
 
-    private static int deliverPriority(ServerLevel level, IFluidHandler source, FluidStack simulated, List<Node> ordered) {
+    private static int deliverPriority(ServerLevel level, Node origin, IFluidHandler source, FluidStack simulated, List<Node> ordered) {
         int total = 0;
         int left = simulated.getAmount();
         for (Node r : ordered) {
             if (left <= 0) break;
             FluidStack ask = simulated.copy();
             ask.setAmount(left);
-            int room = room(level, r, ask);
+            int room = room(level, origin, source, r, ask);
             if (room <= 0) continue;
             FluidStack drainAsk = simulated.copy();
             drainAsk.setAmount(room);
@@ -336,17 +397,17 @@ public final class FluidTransfer {
         boolean[] can = new boolean[ordered.size()];
         int shipment = simulated.getAmount();
         for (int i = 0; i < ordered.size(); i++) {
-            int room = room(level, ordered.get(i), simulated);
+            int room = room(level, extractor, source, ordered.get(i), simulated);
             can[i] = P2PDistribution.canAccept(room, shipment, force);
         }
         P2PDistribution.Poll poll = P2PDistribution.poll(pointer, can, force);
         st.aamoreadditions$setPollPointer(poll.nextPointer());
         extractor.tile.setChanged();
         if (poll.index() < 0) return 0;
-        return deliverPriority(level, source, simulated, List.of(ordered.get(poll.index())));
+        return deliverPriority(level, extractor, source, simulated, List.of(ordered.get(poll.index())));
     }
 
-    private static int deliverSplit(ServerLevel level, IFluidHandler source, FluidStack simulated,
+    private static int deliverSplit(ServerLevel level, Node origin, IFluidHandler source, FluidStack simulated,
                                     List<Node> ordered, boolean force) {
         int n = ordered.size();
         int available = simulated.getAmount();
@@ -357,14 +418,14 @@ public final class FluidTransfer {
             FluidStack one = simulated.copy();
             one.setAmount(available - rem);
             if (one.getAmount() <= 0) return 0;
-            return deliverPriority(level, source, one, ordered);
+            return deliverPriority(level, origin, source, one, ordered);
         }
         if (force) {
             // each must accept `per`
             for (Node r : ordered) {
                 FluidStack ask = simulated.copy();
                 ask.setAmount(per);
-                if (room(level, r, ask) < per) return 0;
+                if (room(level, origin, source, r, ask) < per) return 0;
             }
         }
         int total = 0;
@@ -372,7 +433,7 @@ public final class FluidTransfer {
             if (per <= 0) break;
             FluidStack ask = simulated.copy();
             ask.setAmount(per);
-            int room = room(level, r, ask);
+            int room = room(level, origin, source, r, ask);
             if (room <= 0) continue;
             int want = force ? per : Math.min(per, room);
             FluidStack drainAsk = simulated.copy();
