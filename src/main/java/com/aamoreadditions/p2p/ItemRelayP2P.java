@@ -183,7 +183,7 @@ public final class ItemRelayP2P {
 
     /** Default extract amount for this relay type: 32 regular, 64 advanced. */
     public static int defaultExtractAmount(TileEntityLaserRelayItem tile) {
-        return tile instanceof TileEntityLaserRelayItemAdvanced ? DEFAULT_EXTRACT_AMOUNT_ADVANCED : DEFAULT_EXTRACT_AMOUNT_REGULAR;
+        return (tile instanceof TileEntityLaserRelayItemAdvanced || tile instanceof com.aamoreadditions.block.UniversalLaserRelayBlockEntity) ? DEFAULT_EXTRACT_AMOUNT_ADVANCED : DEFAULT_EXTRACT_AMOUNT_REGULAR;
     }
 
     public static int extractAmount(TileEntityLaserRelayItem tile) { return of(tile).aamoreadditions$extractAmount(); }
@@ -374,6 +374,10 @@ public final class ItemRelayP2P {
         if (player == null || !tile.canPlayerUse(player)) return;
         of(tile).aamoreadditions$setP2P(!isEnabled(tile));
         if (tile instanceof TileEntityLaserRelayItemAdvanced advanced) clearAaFilters(advanced);
+        if (tile instanceof com.aamoreadditions.block.UniversalLaserRelayBlockEntity universal) {
+            clearFilter(universal.leftFilter);
+            clearFilter(universal.rightFilter);
+        }
         clearFilter(p2pFilter(tile));
         // Same "cleared on toggle" rule as the P2P filter: settings go back to defaults.
         of(tile).aamoreadditions$setRedstoneMode(P2PRedstoneMode.ALWAYS.ordinal());
@@ -434,6 +438,7 @@ public final class ItemRelayP2P {
         if (player.containerMenu instanceof ItemLaserRelayMenu menu) return menu.tile == tile;
         if (player.containerMenu instanceof AdvancedItemLaserRelayMenu menu) return menu.tile == tile;
         if (player.containerMenu instanceof ContainerLaserRelayItemWhitelist menu) return menu.tile == tile;
+        if (player.containerMenu instanceof com.aamoreadditions.menu.UniversalLaserRelayMenu menu) return menu.tile == tile;
         return false;
     }
 

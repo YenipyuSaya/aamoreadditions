@@ -3,7 +3,6 @@ package com.aamoreadditions.laser;
 import de.ellpeck.actuallyadditions.api.laser.IConnectionPair;
 import de.ellpeck.actuallyadditions.api.laser.Network;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay;
-import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy.Mode;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -56,7 +55,7 @@ public final class EnergyTransfer {
     public static void invalidate() { epoch++; }
 
     /** Cancel a deferred active extract for this relay (e.g. a real push arrived the same tick). */
-    public static void cancelPendingExtract(TileEntityLaserRelayEnergy tile) {
+    public static void cancelPendingExtract(TileEntityLaserRelay tile) {
         Level level = tile.getLevel();
         if (!(level instanceof ServerLevel server)) return;
         Map<BlockPos, Integer> map = PENDING_EXTRACT.get(server);
@@ -69,17 +68,18 @@ public final class EnergyTransfer {
         if (map == null || map.isEmpty()) return;
         for (Map.Entry<BlockPos, Integer> e : map.entrySet()) {
             BlockEntity be = server.getBlockEntity(e.getKey());
-            if (!(be instanceof TileEntityLaserRelayEnergy tile)) continue;
+            if (!EnergyRelay.isEnergyRelay(be)) continue;
+            TileEntityLaserRelay tile = (TileEntityLaserRelay) be;
             runActiveExtract(tile, e.getValue());
         }
     }
 
     static final class Node {
-        final TileEntityLaserRelayEnergy tile;
+        final TileEntityLaserRelay tile;
         final BlockPos pos;
         List<Node> neighbours = new ArrayList<>();
 
-        Node(TileEntityLaserRelayEnergy tile) {
+        Node(TileEntityLaserRelay tile) {
             this.tile = tile;
             this.pos = tile.getBlockPos();
         }
@@ -93,9 +93,9 @@ public final class EnergyTransfer {
     }
 
     /** One delivery base: the relay, its base side, and the machine it touches. */
-    record Target(TileEntityLaserRelayEnergy relay, Direction side, BlockPos machinePos) {}
+    record Target(TileEntityLaserRelay relay, Direction side, BlockPos machinePos) {}
 
-    private static Cache cache(TileEntityLaserRelayEnergy tile) {
+    private static Cache cache(TileEntityLaserRelay tile) {
         EnergyRelayState s = EnergyRelay.state(tile);
         Object o = s.aamoreadditions$transferState();
         if (o instanceof Cache c) return c;
@@ -104,7 +104,7 @@ public final class EnergyTransfer {
         return c;
     }
 
-    private static Cache ensureCache(TileEntityLaserRelayEnergy origin, Network network) {
+    private static Cache ensureCache(TileEntityLaserRelay origin, Network network) {
         Cache c = cache(origin);
         int change = network.changeAmount;
         if (c.epoch == epoch && c.network == network && c.change == change) return c;
@@ -119,7 +119,7 @@ public final class EnergyTransfer {
                 for (BlockPos p : pair.getPositions()) {
                     if (p == null || !seen.add(p) || !level.hasChunkAt(p)) continue;
                     BlockEntity be = level.getBlockEntity(p);
-                    if (be instanceof TileEntityLaserRelayEnergy relay) nodes.put(p, new Node(relay));
+                    if (EnergyRelay.isEnergyRelay(be)) nodes.put(p, new Node((TileEntityLaserRelay) be));
                 }
             }
             for (IConnectionPair pair : network.connections) {
@@ -138,7 +138,7 @@ public final class EnergyTransfer {
     }
 
     /** Relays reachable from start along channel-compatible links through redstone-active relays (start excluded). */
-    private static List<Node> reachable(Cache c, TileEntityLaserRelayEnergy start) {
+    private static List<Node> reachable(Cache c, TileEntityLaserRelay start) {
         List<Node> out = new ArrayList<>();
         Node s = c.nodes.get(start.getBlockPos());
         if (s == null) return out;
@@ -160,7 +160,7 @@ public final class EnergyTransfer {
         return out;
     }
 
-    private static IEnergyStorage machineCap(Level level, TileEntityLaserRelayEnergy relay) {
+    private static IEnergyStorage machineCap(Level level, TileEntityLaserRelay relay) {
         BlockPos base = LaserRelayCommon.basePos(relay);
         if (!level.hasChunkAt(base)) return null;
         BlockEntity be = level.getBlockEntity(base);
@@ -192,8 +192,8 @@ public final class EnergyTransfer {
      * channel, not INPUT_ONLY, its base can accept {@code amount} now, and the coordinate lock
      * ({@link #canSendTo}) allows it.
      */
-    private static boolean allowedReceiver(Level level, TileEntityLaserRelayEnergy origin, IEnergyStorage originCap,
-                                           TileEntityLaserRelayEnergy r, String originCh, int amount) {
+    private static boolean allowedReceiver(Level level, TileEntityLaserRelay origin, IEnergyStorage originCap,
+                                           TileEntityLaserRelay r, String originCh, int amount) {
         if (!EnergyRelay.isRedstoneActive(r)) return false;
         if (LaserRelayCommon.channelMismatch(originCh, EnergyRelay.channel(r))) return false;
         if (EnergyRelay.mode(r) == Mode.INPUT_ONLY) return false;
@@ -205,7 +205,7 @@ public final class EnergyTransfer {
     }
 
     /** BOTH with no allowed receiver does not extract and acts as output instead. */
-    private static boolean hasAllowedReceiver(Cache c, Level level, TileEntityLaserRelayEnergy origin,
+    private static boolean hasAllowedReceiver(Cache c, Level level, TileEntityLaserRelay origin,
                                               IEnergyStorage originCap) {
         String originCh = EnergyRelay.channel(origin);
         for (Node n : reachable(c, origin)) {
@@ -216,7 +216,7 @@ public final class EnergyTransfer {
 
     // ------------------------------------------------------------------ active extraction
 
-    public static void tick(TileEntityLaserRelayEnergy tile) {
+    public static void tick(TileEntityLaserRelay tile) {
         if (tile.getLevel() == null || tile.getLevel().isClientSide) return;
         if (!EnergyRelay.isRedstoneActive(tile)) return;
         Mode mode = EnergyRelay.mode(tile);
@@ -254,7 +254,7 @@ public final class EnergyTransfer {
     }
 
     /** Perform a deferred active extract (called from level tick end). */
-    private static void runActiveExtract(TileEntityLaserRelayEnergy tile, int available) {
+    private static void runActiveExtract(TileEntityLaserRelay tile, int available) {
         if (tile.getLevel() == null || tile.getLevel().isClientSide) return;
         if (!EnergyRelay.isRedstoneActive(tile)) return;
         Level level = tile.getLevel();
@@ -273,7 +273,7 @@ public final class EnergyTransfer {
     }
 
     /** Max FE moved away from the source per transfer (filled 0 = config cap; never above config cap). */
-    public static int extractBudget(TileEntityLaserRelayEnergy tile) {
+    public static int extractBudget(TileEntityLaserRelay tile) {
         int amount = EnergyRelay.state(tile).aamoreadditions$extractAmount();
         LaserRelayKind kind = LaserRelayKind.of(tile);
         int cap = LaserRelayConfig.extractCap(kind);
@@ -289,7 +289,7 @@ public final class EnergyTransfer {
      * into this relay (null for active pull). Returns FE counted as taken from the source
      * (including loss deduction when loss is on — matches AA's return meaning).
      */
-    public static int transmit(TileEntityLaserRelayEnergy origin, Direction from, int maxTransfer,
+    public static int transmit(TileEntityLaserRelay origin, Direction from, int maxTransfer,
                                boolean simulate, boolean activePull) {
         if (maxTransfer <= 0) return 0;
         if (!EnergyRelay.isRedstoneActive(origin)) return 0;
@@ -330,7 +330,7 @@ public final class EnergyTransfer {
         return transmitInner(origin, from, maxTransfer, simulate, true);
     }
 
-    private static int transmitInner(TileEntityLaserRelayEnergy origin, Direction from, int maxTransfer,
+    private static int transmitInner(TileEntityLaserRelay origin, Direction from, int maxTransfer,
                                      boolean simulate, boolean activePull) {
         Network network = origin.getNetwork();
         if (network == null) return 0;
@@ -345,7 +345,7 @@ public final class EnergyTransfer {
         List<Node> reach = reachable(c, origin);
         IEnergyStorage originCap = machineCap(level, origin);
         for (Node n : reach) {
-            TileEntityLaserRelayEnergy r = n.tile;
+            TileEntityLaserRelay r = n.tile;
             if (!allowedReceiver(level, origin, originCap, r, originCh, maxTransfer)) continue;
             Direction baseSide = LaserRelayCommon.facing(r).getOpposite();
             IEnergyStorage cap = machineCap(level, r);
@@ -442,8 +442,8 @@ public final class EnergyTransfer {
         return out;
     }
 
-    private static double lossPct(TileEntityLaserRelayEnergy relay) {
-        return LaserRelayConfig.energyLoss() ? relay.getLossPercentage() : 0;
+    private static double lossPct(TileEntityLaserRelay relay) {
+        return LaserRelayConfig.energyLoss() ? EnergyRelay.lossPercentage(relay) : 0;
     }
 
     private static int calcDeduction(int theoreticalReceived, double highestLoss) {
@@ -452,7 +452,7 @@ public final class EnergyTransfer {
     }
 
     /** Energy storage of the base-face neighbour, or null. {@code extract} selects canExtract vs canReceive probe. */
-    public static IEnergyStorage baseEnergy(ServerLevel level, TileEntityLaserRelayEnergy relay, boolean forExtract) {
+    public static IEnergyStorage baseEnergy(ServerLevel level, TileEntityLaserRelay relay, boolean forExtract) {
         return machineCap(level, relay);
     }
 }

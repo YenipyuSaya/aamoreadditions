@@ -1,6 +1,7 @@
 package com.aamoreadditions.mixin;
 
 import com.aamoreadditions.laser.LaserRelayCommon;
+import com.aamoreadditions.laser.UniversalLaserVisuals;
 import com.aamoreadditions.p2p.ItemRelayP2P;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -30,6 +31,8 @@ public abstract class RenderLaserRelayMixin {
     @Unique private static final int AAMOREADDITIONS$GREY_LIGHT = 0xAA;
     @Unique private static final int AAMOREADDITIONS$GREY_DARK = 0x55;
     @Unique private static final float AAMOREADDITIONS$HALF_CYCLE = 60F;
+    /** AA RenderLaserRelay.COLOR_INFRARED (#D1B3EF), used when both ends have the invisibility upgrade. */
+    @Unique private static final int COLOR_INFRARED = 13743087;
 
     @WrapOperation(
             method = "render(Lde/ellpeck/actuallyadditions/mod/tile/TileEntityLaserRelay;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
@@ -42,13 +45,26 @@ public abstract class RenderLaserRelayMixin {
                                                 @Local(argsOnly = true) float partialTicks,
                                                 @Local BlockEntity secondTile) {
         int used = color;
+        float width = beamWidth;
+        UniversalLaserVisuals.Look ulr = UniversalLaserVisuals.look(tile, secondTile);
+        if (ulr != null) {
+            // Universal Laser Relay links: decided from both ends, so either drawing end gives the same look.
+            // Both ends invisible keeps AA's infrared colour; the disabled grey still overrides it (as for mixed pairs).
+            width = beamWidth * ulr.widthFactor();
+            if (ulr.grey()) {
+                used = aamoreadditions$greyPulse(tile.getLevel(), partialTicks);
+            } else if (color != COLOR_INFRARED) {
+                used = ulr.ulrPulse() ? UniversalLaserVisuals.ulrPulse(tile.getLevel() == null ? 0L : tile.getLevel().getGameTime(), partialTicks)
+                        : ulr.color();
+            }
+        }
         // Mixed pairs always use the grey pulse, even when both ends have the invisibility
         // upgrade. AA's visibility rule (only drawn with goggles etc.) and its 0.1 alpha for
         // invisible beams are decided before this call and are left untouched.
-        if (ItemRelayP2P.shouldGreyLaser(tile, secondTile) || LaserRelayCommon.shouldGreyLaser(tile, secondTile)) {
+        else if (ItemRelayP2P.shouldGreyLaser(tile, secondTile) || LaserRelayCommon.shouldGreyLaser(tile, secondTile)) {
             used = aamoreadditions$greyPulse(tile.getLevel(), partialTicks);
         }
-        original.call(matrices, buffer, start, end, rotationTime, used, alpha, beamWidth);
+        original.call(matrices, buffer, start, end, rotationTime, used, alpha, width);
     }
 
     @Unique

@@ -19,5 +19,6 @@ public final class ModScreens {
         event.register(ModMenus.ADVANCED_ITEM_LASER_RELAY_P2P.get(), AdvancedItemLaserRelayScreen::new);
         event.register(ModMenus.ENERGY_LASER_RELAY.get(), EnergyLaserRelayScreen::new);
         event.register(ModMenus.FLUID_LASER_RELAY.get(), FluidLaserRelayScreen::new);
+        event.register(ModMenus.UNIVERSAL_LASER_RELAY.get(), UniversalLaserRelayScreen::new);
     }
 }

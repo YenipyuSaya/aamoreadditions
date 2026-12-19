@@ -4,7 +4,7 @@ import com.aamoreadditions.config.EnglishConfigBuilder;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Server config root "Laser Relay" with Energy / Fluid / Item branches.
+ * Server config root "Laser Relay" with Energy / Fluid / Item / Universal branches.
  * Registered into {@link com.aamoreadditions.effect.UpgradeConfig}'s SPEC builder during static init.
  */
 public final class LaserRelayConfig {
@@ -31,12 +31,16 @@ public final class LaserRelayConfig {
     public static ModConfigSpec.IntValue ITEM_ADVANCED_MAX_CONNECTIONS;
     public static ModConfigSpec.IntValue ITEM_ADVANCED_MAX_DISTANCE;
 
+    public static ModConfigSpec.IntValue UNIVERSAL_MAX_CONNECTIONS;
+    public static ModConfigSpec.IntValue UNIVERSAL_MAX_DISTANCE;
+
     public static final int DEF_ENERGY_BASIC_CONN = 8;
     public static final int DEF_ENERGY_ADVANCED_CONN = 16;
     public static final int DEF_ENERGY_EXTREME_CONN = 32;
     public static final int DEF_FLUID_CONN = 16;
     public static final int DEF_ITEM_BASIC_CONN = 16;
     public static final int DEF_ITEM_ADVANCED_CONN = 32;
+    public static final int DEF_UNIVERSAL_CONN = 48;
 
     public static final int DEF_ENERGY_BASIC_DIST = 24;
     public static final int DEF_ENERGY_ADVANCED_DIST = 48;
@@ -44,6 +48,7 @@ public final class LaserRelayConfig {
     public static final int DEF_FLUID_DIST = 32;
     public static final int DEF_ITEM_BASIC_DIST = 16;
     public static final int DEF_ITEM_ADVANCED_DIST = 32;
+    public static final int DEF_UNIVERSAL_DIST = 96;
 
     public static final int DEF_ENERGY_BASIC_CAP = 4000;
     public static final int DEF_ENERGY_ADVANCED_CAP = 20000;
@@ -106,6 +111,13 @@ public final class LaserRelayConfig {
                 .defineInRange("max_distance", DEF_ITEM_ADVANCED_DIST, 2, Integer.MAX_VALUE);
         b.pop();
         b.pop(); // item
+
+        b.push("universal");
+        UNIVERSAL_MAX_CONNECTIONS = b.comment("Maximum direct connections for a universal laser relay.")
+                .defineInRange("max_connections", DEF_UNIVERSAL_CONN, 1, Integer.MAX_VALUE);
+        UNIVERSAL_MAX_DISTANCE = b.comment("Default maximum connection distance for a universal laser relay.")
+                .defineInRange("max_distance", DEF_UNIVERSAL_DIST, 2, Integer.MAX_VALUE);
+        b.pop();
         b.pop(); // laser_relay
     }
 
@@ -126,6 +138,7 @@ public final class LaserRelayConfig {
             case FLUID -> FLUID_MAX_CONNECTIONS.get();
             case ITEM_BASIC -> ITEM_BASIC_MAX_CONNECTIONS.get();
             case ITEM_ADVANCED -> ITEM_ADVANCED_MAX_CONNECTIONS.get();
+            case UNIVERSAL -> UNIVERSAL_MAX_CONNECTIONS.get();
         };
     }
 
@@ -138,6 +151,7 @@ public final class LaserRelayConfig {
             case FLUID -> FLUID_MAX_DISTANCE.get();
             case ITEM_BASIC -> ITEM_BASIC_MAX_DISTANCE.get();
             case ITEM_ADVANCED -> ITEM_ADVANCED_MAX_DISTANCE.get();
+            case UNIVERSAL -> UNIVERSAL_MAX_DISTANCE.get();
         };
     }
 
@@ -167,6 +181,7 @@ public final class LaserRelayConfig {
             case FLUID -> DEF_FLUID_CONN;
             case ITEM_BASIC -> DEF_ITEM_BASIC_CONN;
             case ITEM_ADVANCED -> DEF_ITEM_ADVANCED_CONN;
+            case UNIVERSAL -> DEF_UNIVERSAL_CONN;
         };
     }
 
@@ -179,6 +194,7 @@ public final class LaserRelayConfig {
             case FLUID -> DEF_FLUID_DIST;
             case ITEM_BASIC -> DEF_ITEM_BASIC_DIST;
             case ITEM_ADVANCED -> DEF_ITEM_ADVANCED_DIST;
+            case UNIVERSAL -> DEF_UNIVERSAL_DIST;
         };
     }
 }

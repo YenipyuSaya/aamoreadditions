@@ -26,7 +26,7 @@ public enum LaserRelayEnergyJadeRemover implements IBlockComponentProvider {
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-        if (accessor.getBlockEntity() instanceof TileEntityLaserRelayEnergy) {
+        if (accessor.getBlockEntity() instanceof TileEntityLaserRelayEnergy || accessor.getBlockEntity() instanceof com.aamoreadditions.block.UniversalLaserRelayBlockEntity) {
             tooltip.remove(JadeIds.UNIVERSAL_ENERGY_STORAGE);
         }
     }

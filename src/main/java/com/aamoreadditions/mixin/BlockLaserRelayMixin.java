@@ -1,6 +1,8 @@
 package com.aamoreadditions.mixin;
 
+import com.aamoreadditions.block.UniversalLaserRelayBlockEntity;
 import com.aamoreadditions.laser.EnergyRelay;
+import com.aamoreadditions.menu.UniversalLaserRelayMenu;
 import com.aamoreadditions.laser.FluidRelay;
 import com.aamoreadditions.p2p.ItemRelayP2P;
 import com.aamoreadditions.item.UpgradeWrenchItem;
@@ -73,7 +75,10 @@ public abstract class BlockLaserRelayMixin extends FullyDirectionalBlock.Contain
         if (stack.getItem() instanceof ItemLaserWrench) return;
         if (aamoreadditions$mainHandRelayWrench(stack, hand)) return; // FAIL: the wrench item's useOn connects
         BlockEntity tile = world.getBlockEntity(pos);
-        if (tile instanceof TileEntityLaserRelayItem item && !(item instanceof TileEntityLaserRelayItemAdvanced)) {
+        if (tile instanceof UniversalLaserRelayBlockEntity universal) {
+            aamoreadditions$openUniversal(world, player, universal);
+            cir.setReturnValue(ItemInteractionResult.SUCCESS);
+        } else if (tile instanceof TileEntityLaserRelayItem item && !(item instanceof TileEntityLaserRelayItemAdvanced)) {
             ItemRelayP2P.openRegular(world, player, item);
             cir.setReturnValue(ItemInteractionResult.SUCCESS);
         } else if (tile instanceof TileEntityLaserRelayEnergy energy) {
@@ -100,6 +105,10 @@ public abstract class BlockLaserRelayMixin extends FullyDirectionalBlock.Contain
                 }
                 return InteractionResult.SUCCESS;
             }
+        }
+        if (relay instanceof UniversalLaserRelayBlockEntity universal) {
+            aamoreadditions$openUniversal(world, player, universal);
+            return InteractionResult.SUCCESS;
         }
         if (relay instanceof TileEntityLaserRelayItemAdvanced advanced) {
             if (ItemRelayP2P.isEnabled(advanced)) {
@@ -128,6 +137,16 @@ public abstract class BlockLaserRelayMixin extends FullyDirectionalBlock.Contain
      * Offhand is intentionally excluded: a direct right-click then opens the GUI (via the main-hand pass),
      * while sneak-right-click skips block use and reaches the offhand wrench's connection.
      */
+    @org.spongepowered.asm.mixin.Unique
+    private static void aamoreadditions$openUniversal(Level world, Player player, UniversalLaserRelayBlockEntity tile) {
+        if (!world.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer sp) {
+            sp.openMenu(new net.minecraft.world.SimpleMenuProvider(
+                    (id, inv, p) -> new UniversalLaserRelayMenu(id, inv, tile),
+                    tile.getBlockState().getBlock().getName()
+            ), tile.getBlockPos());
+        }
+    }
+
     @org.spongepowered.asm.mixin.Unique
     private static boolean aamoreadditions$mainHandRelayWrench(ItemStack stack, InteractionHand hand) {
         return hand == InteractionHand.MAIN_HAND

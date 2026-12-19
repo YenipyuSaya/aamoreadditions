@@ -2,7 +2,8 @@ package com.aamoreadditions.menu;
 
 import com.aamoreadditions.laser.FluidFilter;
 import com.aamoreadditions.laser.FluidRelay;
-import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids;
+import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay;
+import java.util.function.BooleanSupplier;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -32,6 +33,10 @@ public final class FluidFilterSlots {
     }
 
     public static Slot ghostSlot(ItemStackHandler ghosts, int index, int x, int y) {
+        return ghostSlot(ghosts, index, x, y, () -> true);
+    }
+
+    public static Slot ghostSlot(ItemStackHandler ghosts, int index, int x, int y, BooleanSupplier active) {
         return new SlotItemHandler(ghosts, index, x, y) {
             @Override
             public boolean mayPlace(@Nonnull ItemStack stack) {
@@ -47,13 +52,18 @@ public final class FluidFilterSlots {
             public int getMaxStackSize() {
                 return 1;
             }
+
+            @Override
+            public boolean isActive() {
+                return active.getAsBoolean();
+            }
         };
     }
 
     /**
      * @return true if handled (caller must not call super.clicked).
      */
-    public static boolean handle(AbstractContainerMenu menu, TileEntityLaserRelayFluids tile,
+    public static boolean handle(AbstractContainerMenu menu, TileEntityLaserRelay tile,
                                  ItemStackHandler ghosts, int slotId, ClickType type, int filterSlots) {
         if (slotId < 0 || slotId >= menu.slots.size()) return false;
         Slot slot = menu.getSlot(slotId);
@@ -70,6 +80,7 @@ public final class FluidFilterSlots {
             if (empty < 0) return true;
             filter.set(empty, id);
             ghosts.setStackInSlot(empty, filter.displayStack(empty));
+            com.aamoreadditions.laser.FluidTransfer.invalidate();
             tile.setChanged();
             tile.sendUpdate();
             return true;
@@ -88,6 +99,7 @@ public final class FluidFilterSlots {
             filter.set(slotId, id);
             ghosts.setStackInSlot(slotId, filter.displayStack(slotId));
         }
+        com.aamoreadditions.laser.FluidTransfer.invalidate();
         tile.setChanged();
         tile.sendUpdate();
         return true;

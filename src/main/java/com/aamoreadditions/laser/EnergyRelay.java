@@ -3,7 +3,10 @@ package com.aamoreadditions.laser;
 import com.aamoreadditions.menu.EnergyLaserRelayMenu;
 import com.aamoreadditions.p2p.P2PRedstoneMode;
 import com.aamoreadditions.p2p.SeamlessMenuProvider;
+import com.aamoreadditions.block.UniversalLaserRelayBlockEntity;
+import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy.Mode;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,29 +18,41 @@ import net.minecraft.world.level.Level;
 public final class EnergyRelay {
     private EnergyRelay() {}
 
-    public static EnergyRelayState state(TileEntityLaserRelayEnergy tile) {
+    public static boolean isEnergyRelay(BlockEntity be) {
+        return be instanceof TileEntityLaserRelayEnergy || be instanceof UniversalLaserRelayBlockEntity;
+    }
+
+    public static EnergyRelayState state(TileEntityLaserRelay tile) {
+        if (tile instanceof UniversalLaserRelayBlockEntity u) return u.energyState();
         return (EnergyRelayState) tile;
     }
 
-    public static P2PRedstoneMode redstoneMode(TileEntityLaserRelayEnergy tile) {
+    public static double lossPercentage(TileEntityLaserRelay tile) {
+        if (tile instanceof TileEntityLaserRelayEnergy e) return e.getLossPercentage();
+        if (tile instanceof UniversalLaserRelayBlockEntity) return 10D;
+        return 0D;
+    }
+
+    public static P2PRedstoneMode redstoneMode(TileEntityLaserRelay tile) {
         return P2PRedstoneMode.of(state(tile).aamoreadditions$redstoneMode());
     }
 
-    public static boolean isRedstoneActive(TileEntityLaserRelayEnergy tile) {
+    public static boolean isRedstoneActive(TileEntityLaserRelay tile) {
         return redstoneMode(tile).isActive(state(tile).aamoreadditions$isPowered());
     }
 
-    public static String channel(TileEntityLaserRelayEnergy tile) {
+    public static String channel(TileEntityLaserRelay tile) {
         String c = state(tile).aamoreadditions$channel();
         return c == null ? LaserRelayCommon.DEFAULT_CHANNEL : c;
     }
 
-    public static Mode mode(TileEntityLaserRelayEnergy tile) {
+    public static Mode mode(TileEntityLaserRelay tile) {
         return state(tile).aamoreadditions$getMode();
     }
 
-    public static boolean isMenuFor(Player player, TileEntityLaserRelayEnergy tile) {
-        return player.containerMenu instanceof EnergyLaserRelayMenu m && m.tile == tile;
+    public static boolean isMenuFor(Player player, TileEntityLaserRelay tile) {
+        if (player.containerMenu instanceof EnergyLaserRelayMenu m && m.tile == tile) return true;
+        return player.containerMenu instanceof com.aamoreadditions.menu.UniversalLaserRelayMenu m && m.tile == tile;
     }
 
     public static void open(Level world, Player player, TileEntityLaserRelayEnergy tile) {
@@ -48,12 +63,12 @@ public final class EnergyRelay {
                 tile.getBlockPos());
     }
 
-    public static void serverTickSync(TileEntityLaserRelayEnergy tile) {
+    public static void serverTickSync(TileEntityLaserRelay tile) {
         if (state(tile).aamoreadditions$updatePoweredSync()) tile.sendUpdate();
         EnergyTransfer.tick(tile);
     }
 
-    public static void cycleSetting(TileEntityLaserRelayEnergy tile, int setting, int step) {
+    public static void cycleSetting(TileEntityLaserRelay tile, int setting, int step) {
         EnergyRelayState s = state(tile);
         int dir = step < 0 ? -1 : 1;
         if (setting == LaserRelayCommon.SETTING_REDSTONE) {
@@ -71,7 +86,7 @@ public final class EnergyRelay {
         tile.sendUpdate();
     }
 
-    public static void setTextSetting(TileEntityLaserRelayEnergy tile, int field, String value) {
+    public static void setTextSetting(TileEntityLaserRelay tile, int field, String value) {
         if (value == null) return;
         EnergyRelayState s = state(tile);
         LaserRelayKind kind = LaserRelayKind.of(tile);
@@ -98,7 +113,7 @@ public final class EnergyRelay {
         tile.sendUpdate();
     }
 
-    public static LaserRelayCommon.LaserSettings settings(TileEntityLaserRelayEnergy tile) {
+    public static LaserRelayCommon.LaserSettings settings(TileEntityLaserRelay tile) {
         return new LaserRelayCommon.LaserSettings() {
             @Override public boolean isRedstoneActive() { return EnergyRelay.isRedstoneActive(tile); }
             @Override public String channel() { return EnergyRelay.channel(tile); }

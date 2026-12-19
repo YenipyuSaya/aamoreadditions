@@ -131,5 +131,9 @@
   "gui.aamoreadditions.laser.filter.strict_tags": "Strict Tags",
   "gui.aamoreadditions.laser.filter.strict_tags.off": "Match by Tags",
   "gui.aamoreadditions.laser.filter.mod": "Distinguish Mods",
-  "gui.aamoreadditions.laser.filter.smart": "Smart Fill from Surrounding Tanks"
+  "gui.aamoreadditions.laser.filter.smart": "Smart Fill from Surrounding Tanks",
+  "block.aamoreadditions.laser_relay_universal": "Universal Laser Relay",
+  "gui.aamoreadditions.ulr.tab.energy": "Energy Settings",
+  "gui.aamoreadditions.ulr.tab.fluid": "Fluid Settings",
+  "gui.aamoreadditions.ulr.tab.item": "Item Settings"
 }

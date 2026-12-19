@@ -10,6 +10,7 @@ import com.aamoreadditions.laser.LaserRelayKind;
 import com.aamoreadditions.network.ModNetwork;
 import com.aamoreadditions.p2p.P2PRedstoneMode;
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy.Mode;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids;
@@ -84,8 +85,7 @@ public final class LaserSettingsPanel {
 
     private final AbstractContainerScreen<?> screen;
     private final boolean fluid;
-    private final TileEntityLaserRelayEnergy energyTile;
-    private final TileEntityLaserRelayFluids fluidTile;
+    private final TileEntityLaserRelay tile;
     private boolean dragging;
     private double grabX, grabY;
     private final EditBox amountBox;
@@ -96,22 +96,17 @@ public final class LaserSettingsPanel {
     private String seenChannel = "";
 
     public LaserSettingsPanel(AbstractContainerScreen<?> screen, TileEntityLaserRelayEnergy tile) {
-        this.screen = screen;
-        this.fluid = false;
-        this.energyTile = tile;
-        this.fluidTile = null;
-        Font font = Minecraft.getInstance().font;
-        this.amountBox = new EditBox(font, 0, 0, AMOUNT_W - 2 * PAD_X, 8, Component.empty());
-        this.rateBox = new EditBox(font, 0, 0, RATE_W - 2 * PAD_X, 8, Component.empty());
-        this.channelBox = new EditBox(font, 0, 0, CHANNEL_W - 2 * PAD_X, 8, Component.empty());
-        initBoxes();
+        this(screen, tile, false);
     }
 
     public LaserSettingsPanel(AbstractContainerScreen<?> screen, TileEntityLaserRelayFluids tile) {
+        this(screen, tile, true);
+    }
+
+    public LaserSettingsPanel(AbstractContainerScreen<?> screen, TileEntityLaserRelay tile, boolean fluid) {
         this.screen = screen;
-        this.fluid = true;
-        this.energyTile = null;
-        this.fluidTile = tile;
+        this.fluid = fluid;
+        this.tile = tile;
         Font font = Minecraft.getInstance().font;
         this.amountBox = new EditBox(font, 0, 0, AMOUNT_W - 2 * PAD_X, 8, Component.empty());
         this.rateBox = new EditBox(font, 0, 0, RATE_W - 2 * PAD_X, 8, Component.empty());
@@ -155,11 +150,11 @@ public final class LaserSettingsPanel {
     }
 
     private void syncFromTile(boolean force) {
-        int amount = fluid ? FluidRelay.state(fluidTile).aamoreadditions$extractAmount()
-                : EnergyRelay.state(energyTile).aamoreadditions$extractAmount();
-        int rate = fluid ? FluidRelay.state(fluidTile).aamoreadditions$extractRate()
-                : EnergyRelay.state(energyTile).aamoreadditions$extractRate();
-        String channel = fluid ? FluidRelay.channel(fluidTile) : EnergyRelay.channel(energyTile);
+        int amount = fluid ? FluidRelay.state(tile).aamoreadditions$extractAmount()
+                : EnergyRelay.state(tile).aamoreadditions$extractAmount();
+        int rate = fluid ? FluidRelay.state(tile).aamoreadditions$extractRate()
+                : EnergyRelay.state(tile).aamoreadditions$extractRate();
+        String channel = fluid ? FluidRelay.channel(tile) : EnergyRelay.channel(tile);
         if (force || amount != seenAmount) {
             seenAmount = amount;
             if (!amountBox.isFocused()) amountBox.setValue(Integer.toString(amount));
@@ -178,7 +173,7 @@ public final class LaserSettingsPanel {
         int amount = LaserRelayCommon.parseExtractAmount(amountBox.getValue());
         if (amount < 0) return false;
         if (!fluid) {
-            int cap = LaserRelayConfig.extractCap(LaserRelayKind.of(energyTile));
+            int cap = LaserRelayConfig.extractCap(LaserRelayKind.of(tile));
             if (cap != Integer.MAX_VALUE && amount > cap) return false;
         }
         return true;
@@ -211,13 +206,13 @@ public final class LaserSettingsPanel {
     }
 
     private void sendText(int field, String value) {
-        var pos = fluid ? fluidTile.getBlockPos() : energyTile.getBlockPos();
+        var pos = fluid ? tile.getBlockPos() : tile.getBlockPos();
         PacketDistributor.sendToServer(new ModNetwork.LaserTextPayload(pos, field, value, fluid ? 1 : 0));
     }
 
     private void click(int setting, int step) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        var pos = fluid ? fluidTile.getBlockPos() : energyTile.getBlockPos();
+        var pos = fluid ? tile.getBlockPos() : tile.getBlockPos();
         PacketDistributor.sendToServer(new ModNetwork.LaserSettingPayload(pos, setting, step, fluid ? 1 : 0));
     }
 
@@ -280,9 +275,9 @@ public final class LaserSettingsPanel {
                 py + MODE_Y + (MODE_H - 8) / 2, 0xFFFFFF, true);
 
         if (fluid) {
-            boolean bad = !FluidRelay.isDistModeInEffect(fluidTile);
+            boolean bad = !FluidRelay.isDistModeInEffect(tile);
             g.blitSprite(hover == LaserRelayCommon.SETTING_DIST_MODE ? SPRITE_HOVER : SPRITE, px + DIST_X, py + DIST_Y, DIST_W, DIST_H);
-            String dist = FluidRelay.distMode(fluidTile).placeholder;
+            String dist = FluidRelay.distMode(tile).placeholder;
             g.drawString(font, dist, px + DIST_X + (DIST_W - font.width(dist) + 1) / 2,
                     py + DIST_Y + (DIST_H - 8) / 2, bad ? 0xFF5555 : 0xFFFFFF, true);
         }
@@ -320,7 +315,7 @@ public final class LaserSettingsPanel {
             if (fluid) {
                 g.renderTooltip(font, Component.translatable("gui.aamoreadditions.laser.extract_amount.tooltip.fluid"), mouseX, mouseY);
             } else {
-                LaserRelayKind kind = LaserRelayKind.of(energyTile);
+                LaserRelayKind kind = LaserRelayKind.of(tile);
                 g.renderTooltip(font, Component.translatable(kind != null && kind.hasExtractCap()
                         ? "gui.aamoreadditions.laser.extract_amount.tooltip.energy_capped"
                         : "gui.aamoreadditions.laser.extract_amount.tooltip.energy"), mouseX, mouseY);
@@ -333,7 +328,7 @@ public final class LaserSettingsPanel {
         } else if (b == LaserRelayCommon.SETTING_MODE) {
             g.renderTooltip(font, LaserRelayCommon.modeText(mode()), mouseX, mouseY);
         } else if (fluid && b == LaserRelayCommon.SETTING_DIST_MODE) {
-            g.renderTooltip(font, Component.translatable(FluidRelay.distMode(fluidTile).langKey), mouseX, mouseY);
+            g.renderTooltip(font, Component.translatable(FluidRelay.distMode(tile).langKey), mouseX, mouseY);
         }
     }
 
@@ -419,11 +414,11 @@ public final class LaserSettingsPanel {
     }
 
     private P2PRedstoneMode rsMode() {
-        return fluid ? FluidRelay.redstoneMode(fluidTile) : EnergyRelay.redstoneMode(energyTile);
+        return fluid ? FluidRelay.redstoneMode(tile) : EnergyRelay.redstoneMode(tile);
     }
 
     private Mode mode() {
-        return fluid ? FluidRelay.mode(fluidTile) : EnergyRelay.mode(energyTile);
+        return fluid ? FluidRelay.mode(tile) : EnergyRelay.mode(tile);
     }
 
     private String modePlaceholder() {

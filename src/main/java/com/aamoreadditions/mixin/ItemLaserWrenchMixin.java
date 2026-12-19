@@ -2,10 +2,12 @@ package com.aamoreadditions.mixin;
 
 import com.aamoreadditions.laser.LaserConnections;
 import de.ellpeck.actuallyadditions.api.ActuallyAdditionsAPI;
+import de.ellpeck.actuallyadditions.mod.components.ActuallyComponents;
 import de.ellpeck.actuallyadditions.mod.items.ItemLaserWrench;
 import de.ellpeck.actuallyadditions.mod.items.ItemPhantomConnector;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -18,43 +20,53 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * AA Laser Wrench: pre-check the per-relay connection cap so the player sees the max_connections message.
- * The authoritative cap/distance check and order recording live in {@link LaserRelayConnectionHandlerMixin}.
+ * AA Laser Wrench, second click of a relay pair: AA's own check requires the same laser type and a
+ * distance within the smaller of both max ranges, which cannot express the Universal Laser Relay
+ * (links to every relay type) or the max-of-both distance rule. That second click is therefore handled here
+ * with the shared rules in {@link LaserConnections} (type + max-of-both distance via
+ * {@link LaserConnections#canLink}, connection caps via {@link LaserConnections#canConnect}), keeping
+ * AA's messages, staging clear and client updates. The first click (storing a relay), the client side
+ * and a saved position that is no longer a relay stay AA's.
  */
 @Mixin(value = ItemLaserWrench.class, remap = false)
 public abstract class ItemLaserWrenchMixin {
     @Inject(method = "useOn", at = @At("HEAD"), cancellable = true)
-    private void aamoreadditions$capCheck(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
+    private void aamoreadditions$connect(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
         Level world = context.getLevel();
         if (world.isClientSide) return;
         BlockPos pos = context.getClickedPos();
-        BlockEntity tile = world.getBlockEntity(pos);
-        if (!(tile instanceof TileEntityLaserRelay relay)) return;
+        if (!(world.getBlockEntity(pos) instanceof TileEntityLaserRelay relay)) return;
         ItemStack stack = context.getItemInHand();
-        Player player = context.getPlayer();
         BlockPos savedPos = ItemPhantomConnector.getStoredPosition(stack);
-        if (savedPos == null) return; // storing first end — no cap check yet
-        BlockEntity savedTile = world.getBlockEntity(savedPos);
-        if (!(savedTile instanceof TileEntityLaserRelay savedRelay)) return;
-        int distanceSq = (int) savedPos.distSqr(pos);
-        int lowestRange = Math.min(relay.getMaxRange(), savedRelay.getMaxRange());
-        int range = lowestRange * lowestRange;
-        if (ItemPhantomConnector.getStoredWorld(stack) != world.dimension()
-                || savedRelay.type != relay.type
-                || distanceSq > range) {
-            return; // let AA show its own failure message
+        if (savedPos == null) return;
+        if (!(world.getBlockEntity(savedPos) instanceof TileEntityLaserRelay savedRelay)) return;
+        Player player = context.getPlayer();
+
+        boolean sameWorld = ItemPhantomConnector.getStoredWorld(stack) == world.dimension();
+        if (sameWorld && LaserConnections.canLink(world, savedPos, pos)) {
+            // Cap check for the failure message; the authoritative check is on the relay handler.
+            if (!LaserConnections.areConnected(world, savedPos, pos)
+                    && !LaserConnections.inSameNetwork(world, savedPos, pos)
+                    && !LaserConnections.canConnect(world, savedPos, pos, player)) {
+                ItemPhantomConnector.clearStorage(stack, ActuallyComponents.POSITION.get(), ActuallyComponents.LEVEL.get());
+                cir.setReturnValue(InteractionResult.FAIL);
+                return;
+            }
+            if (ActuallyAdditionsAPI.connectionHandler.addConnection(savedPos, pos, relay.type, world, false, true)) {
+                ItemPhantomConnector.clearStorage(stack, ActuallyComponents.POSITION.get(), ActuallyComponents.LEVEL.get());
+                savedRelay.sendUpdate();
+                relay.sendUpdate();
+                if (player != null) {
+                    player.displayClientMessage(Component.translatable("tooltip.actuallyadditions.laser.connected.desc"), true);
+                }
+                cir.setReturnValue(InteractionResult.SUCCESS);
+                return;
+            }
         }
-        // Same-network path (disconnect or AA no-op): no new link is added, no capacity check.
-        if (ActuallyAdditionsAPI.connectionHandler.getNetworkFor(savedPos, world)
-                == ActuallyAdditionsAPI.connectionHandler.getNetworkFor(pos, world)
-                && ActuallyAdditionsAPI.connectionHandler.getNetworkFor(pos, world) != null) {
-            return;
+        if (player != null) {
+            player.displayClientMessage(Component.translatable("tooltip.actuallyadditions.laser.cantConnect.desc"), false);
         }
-        if (!LaserConnections.canConnect(world, savedPos, pos, player)) {
-            ItemPhantomConnector.clearStorage(stack,
-                    de.ellpeck.actuallyadditions.mod.components.ActuallyComponents.POSITION.get(),
-                    de.ellpeck.actuallyadditions.mod.components.ActuallyComponents.LEVEL.get());
-            cir.setReturnValue(InteractionResult.FAIL);
-        }
+        ItemPhantomConnector.clearStorage(stack, ActuallyComponents.POSITION.get(), ActuallyComponents.LEVEL.get());
+        cir.setReturnValue(InteractionResult.SUCCESS);
     }
 }

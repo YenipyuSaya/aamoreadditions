@@ -129,5 +129,9 @@
   "gui.aamoreadditions.laser.filter.strict_tags": "严格标签",
   "gui.aamoreadditions.laser.filter.strict_tags.off": "按标签匹配",
   "gui.aamoreadditions.laser.filter.mod": "区分模组",
-  "gui.aamoreadditions.laser.filter.smart": "从周围储罐智能填充"
+  "gui.aamoreadditions.laser.filter.smart": "从周围储罐智能填充",
+  "block.aamoreadditions.laser_relay_universal": "通用激光中继器",
+  "gui.aamoreadditions.ulr.tab.energy": "能量设置",
+  "gui.aamoreadditions.ulr.tab.fluid": "流体设置",
+  "gui.aamoreadditions.ulr.tab.item": "物品设置"
 }

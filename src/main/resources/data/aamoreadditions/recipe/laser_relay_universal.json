@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" E ", "FPI", "CCC"],
+  "key": {
+    "E": {"item": "actuallyadditions:laser_relay_extreme"},
+    "F": {"item": "actuallyadditions:laser_relay_fluids"},
+    "P": {"item": "actuallyadditions:phantom_booster"},
+    "I": {"item": "actuallyadditions:laser_relay_item_advanced"},
+    "C": {"item": "aamoreadditions:decorative_machine_casing"}
+  },
+  "result": {"id": "aamoreadditions:laser_relay_universal", "count": 1}
+}

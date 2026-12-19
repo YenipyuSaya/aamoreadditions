@@ -233,6 +233,29 @@ public final class ModNetwork {
             if (com.aamoreadditions.p2p.ItemRelayP2P.isEnabled(tile)) return;
             if (slot < 0) return; // Shift+left-click / "+" disabled in non-P2P mode
             changed = setItemFilterSlot(menu, slot, 24, stack);
+        } else if (menu instanceof com.aamoreadditions.menu.UniversalLaserRelayMenu ulrMenu) {
+            if (ulrMenu.getActiveTab() != com.aamoreadditions.menu.UniversalLaserRelayMenu.TAB_ITEM) return;
+            if (com.aamoreadditions.p2p.ItemRelayP2P.isEnabled(tile)) {
+                int start = com.aamoreadditions.menu.UniversalLaserRelayMenu.ITEM_P2P_START;
+                int end = start + com.aamoreadditions.menu.UniversalLaserRelayMenu.ITEM_P2P_COUNT;
+                if (slot >= 0) {
+                    if (slot >= start && slot < end) changed = setItemFilterSlot(menu, slot, end, stack);
+                } else {
+                    var filter = com.aamoreadditions.p2p.ItemRelayP2P.p2pFilter(tile);
+                    if (filter == null || com.aamoreadditions.menu.P2PFilterSlots.alreadyPresent(filter, stack)) return;
+                    for (int i = start; i < end; i++) {
+                        var fs = menu.getSlot(i);
+                        if (!fs.isActive() || fs.hasItem()) continue;
+                        changed = setItemFilterSlot(menu, i, end, stack);
+                        break;
+                    }
+                }
+            } else {
+                if (slot < 0) return;
+                int start = com.aamoreadditions.menu.UniversalLaserRelayMenu.ITEM_LEFT_START;
+                int end = com.aamoreadditions.menu.UniversalLaserRelayMenu.INV_START;
+                if (slot >= start && slot < end) changed = setItemFilterSlot(menu, slot, end, stack);
+            }
         }
         if (!changed) return;
         tile.setChanged();
@@ -261,12 +284,35 @@ public final class ModNetwork {
         @Override public Type<LaserTextPayload> type() { return TYPE; }
     }
 
+    /** Client → server: switch active tab on Universal Laser Relay menu (0=energy, 1=fluid, 2=item). */
+    public record UniversalRelayTabPayload(net.minecraft.core.BlockPos pos, int tab) implements CustomPacketPayload {
+        public static final Type<UniversalRelayTabPayload> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "universal_relay_tab"));
+        public static final StreamCodec<ByteBuf, UniversalRelayTabPayload> CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, UniversalRelayTabPayload::pos,
+                ByteBufCodecs.VAR_INT, UniversalRelayTabPayload::tab,
+                UniversalRelayTabPayload::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    static void switchUniversalRelayTab(net.minecraft.world.entity.player.Player player, UniversalRelayTabPayload p) {
+        if (player == null) return;
+        if (player.containerMenu instanceof com.aamoreadditions.menu.UniversalLaserRelayMenu menu
+                && menu.tile.getBlockPos().equals(p.pos())
+                && menu.tile.canPlayerUse(player)) {
+            menu.setActiveTab(p.tab());
+            menu.broadcastChanges();
+        }
+    }
+
     static void changeLaserSetting(net.minecraft.world.entity.player.Player player, LaserSettingPayload p) {
         var be = player.level().getBlockEntity(p.pos());
-        if (p.kind() == 0 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy tile
+        if (p.kind() == 0 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay tile
+                && com.aamoreadditions.laser.EnergyRelay.isEnergyRelay(tile)
                 && com.aamoreadditions.laser.EnergyRelay.isMenuFor(player, tile)) {
             com.aamoreadditions.laser.EnergyRelay.cycleSetting(tile, p.setting(), p.step());
-        } else if (p.kind() == 1 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids tile
+        } else if (p.kind() == 1 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay tile
+                && com.aamoreadditions.laser.FluidRelay.isFluidRelay(tile)
                 && com.aamoreadditions.laser.FluidRelay.isMenuFor(player, tile)) {
             com.aamoreadditions.laser.FluidRelay.cycleSetting(tile, p.setting(), p.step());
         }
@@ -274,8 +320,11 @@ public final class ModNetwork {
 
     static void applyFluidFilter(net.minecraft.world.entity.player.Player player, LaserFluidFilterPayload p) {
         var be = player.level().getBlockEntity(p.pos());
-        if (!(be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids tile)) return;
+        if (!(be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay tile)
+                || !com.aamoreadditions.laser.FluidRelay.isFluidRelay(tile)) return;
         if (!com.aamoreadditions.laser.FluidRelay.isMenuFor(player, tile)) return;
+        if (player.containerMenu instanceof com.aamoreadditions.menu.UniversalLaserRelayMenu ulrMenu
+                && ulrMenu.getActiveTab() != com.aamoreadditions.menu.UniversalLaserRelayMenu.TAB_FLUID) return;
         var filter = com.aamoreadditions.laser.FluidRelay.fluidFilter(tile);
         String raw = p.fluidId() == null ? "" : p.fluidId().trim();
         if (p.slot() < 0) {
@@ -301,15 +350,19 @@ public final class ModNetwork {
         tile.sendUpdate();
         if (player.containerMenu instanceof com.aamoreadditions.menu.FluidLaserRelayMenu menu && menu.tile == tile) {
             menu.refreshGhosts();
+        } else if (player.containerMenu instanceof com.aamoreadditions.menu.UniversalLaserRelayMenu ulrMenu && ulrMenu.tile == tile) {
+            ulrMenu.refreshFluidGhosts();
         }
     }
 
     static void changeLaserText(net.minecraft.world.entity.player.Player player, LaserTextPayload p) {
         var be = player.level().getBlockEntity(p.pos());
-        if (p.kind() == 0 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy tile
+        if (p.kind() == 0 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay tile
+                && com.aamoreadditions.laser.EnergyRelay.isEnergyRelay(tile)
                 && com.aamoreadditions.laser.EnergyRelay.isMenuFor(player, tile)) {
             com.aamoreadditions.laser.EnergyRelay.setTextSetting(tile, p.field(), p.value());
-        } else if (p.kind() == 1 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids tile
+        } else if (p.kind() == 1 && be instanceof de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay tile
+                && com.aamoreadditions.laser.FluidRelay.isFluidRelay(tile)
                 && com.aamoreadditions.laser.FluidRelay.isMenuFor(player, tile)) {
             com.aamoreadditions.laser.FluidRelay.setTextSetting(tile, p.field(), p.value());
         }
@@ -340,6 +393,8 @@ public final class ModNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> applyFluidFilter(ctx.player(), payload)));
         event.registrar("1").optional().playToServer(LaserItemFilterPayload.TYPE, LaserItemFilterPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> applyItemFilter(ctx.player(), payload)));
+        event.registrar("1").optional().playToServer(UniversalRelayTabPayload.TYPE, UniversalRelayTabPayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> switchUniversalRelayTab(ctx.player(), payload)));
         event.registrar("1").optional().playToServer(EmpowererTransferPayload.TYPE, EmpowererTransferPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> com.aamoreadditions.menu.EmpowererTransfer.apply(ctx.player(), payload.recipeId())));
         event.registrar("1").optional().playToServer(WrenchModePayload.TYPE, WrenchModePayload.CODEC,

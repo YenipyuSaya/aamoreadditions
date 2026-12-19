@@ -110,15 +110,11 @@ public final class UpgradeWrenchItem extends Item {
                 if (savedPos != null) {
                     BlockEntity savedTile = world.getBlockEntity(savedPos);
                     if (savedTile instanceof TileEntityLaserRelay savedRelay) {
-                        int distanceSq = (int) savedPos.distSqr(pos);
-                        int lowestRange = Math.min(relay.getMaxRange(), savedRelay.getMaxRange());
-                        int range = lowestRange * lowestRange;
                         boolean sameWorld = ItemPhantomConnector.getStoredWorld(stack) == world.dimension();
-                        boolean sameType = savedRelay.type == relay.type;
-                        boolean inRange = distanceSq <= range;
-                        if (sameWorld && sameType && inRange) {
+                        // Shared type rule (Universal Laser Relay links to every type) and max-of-both distance rule.
+                        if (sameWorld && com.aamoreadditions.laser.LaserConnections.canLink(world, savedPos, pos)) {
                             boolean wereConnected = alreadyConnected(world, savedPos, pos);
-                            // Cap check for the failure message; the authoritative cap/distance check and
+                            // Cap check for the failure message; the authoritative cap/distance/type check and
                             // order recording are done on the relay handler for every tool.
                             if (!wereConnected
                                     && !com.aamoreadditions.laser.LaserConnections.inSameNetwork(world, savedPos, pos)

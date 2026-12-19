@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * Authoritative connection rules on the relay blocks themselves, so every tool that connects relays
  * (AA Laser Wrench, Advanced Wrench improved relay mode, anything else calling the handler) is checked:
- * per-relay connection cap and distance (min of both relays' max range). Also records establishment
+ * type rule (the Universal Laser Relay links to every type; other relays need the same type), max-of-both distance rule (larger of both ends' max ranges) and per-relay connection cap. Also records establishment
  * order in the dimension's saved data, and forgets it when a link or relay is removed.
  * AA rebuilds networks by removing the network and re-adding the remaining pairs through addConnection;
  * those re-adds skip checks and never change recorded order.

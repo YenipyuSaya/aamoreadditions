@@ -15,9 +15,11 @@ public enum LaserRelayKind {
     ENERGY_EXTREME,
     FLUID,
     ITEM_BASIC,
-    ITEM_ADVANCED;
+    ITEM_ADVANCED,
+    UNIVERSAL;
 
     public static LaserRelayKind of(TileEntityLaserRelay relay) {
+        if (relay instanceof com.aamoreadditions.block.UniversalLaserRelayBlockEntity) return UNIVERSAL;
         if (relay instanceof TileEntityLaserRelayEnergyExtreme) return ENERGY_EXTREME;
         if (relay instanceof TileEntityLaserRelayEnergyAdvanced) return ENERGY_ADVANCED;
         if (relay instanceof TileEntityLaserRelayEnergy) return ENERGY_BASIC;
@@ -35,7 +37,23 @@ public enum LaserRelayKind {
         return this == ITEM_BASIC || this == ITEM_ADVANCED;
     }
 
+    public boolean isUniversal() {
+        return this == UNIVERSAL;
+    }
+
     public boolean hasExtractCap() {
         return this == ENERGY_BASIC || this == ENERGY_ADVANCED;
+    }
+
+    /**
+     * Whether two relays may be linked at all (type rule, independent of distance and caps):
+     * the Universal Laser Relay links to every relay; otherwise both ends need the same AA laser type,
+     * so energy, fluid and item relays still cannot be linked across types.
+     */
+    public static boolean canLink(TileEntityLaserRelay a, TileEntityLaserRelay b) {
+        if (a == null || b == null) return false;
+        if (a instanceof com.aamoreadditions.block.UniversalLaserRelayBlockEntity
+                || b instanceof com.aamoreadditions.block.UniversalLaserRelayBlockEntity) return true;
+        return a.type == b.type;
     }
 }

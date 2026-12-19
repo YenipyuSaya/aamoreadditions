@@ -5,7 +5,6 @@ import de.ellpeck.actuallyadditions.api.laser.IConnectionPair;
 import de.ellpeck.actuallyadditions.api.laser.Network;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy.Mode;
-import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -38,14 +37,14 @@ public final class FluidTransfer {
     public static void invalidate() { epoch++; }
 
     static final class Node {
-        final TileEntityLaserRelayFluids tile;
+        final TileEntityLaserRelay tile;
         final BlockPos pos;
         final boolean extractor;
         final boolean receiver;
         final boolean hasInterface;
         List<Node> neighbours = new ArrayList<>();
 
-        Node(TileEntityLaserRelayFluids tile, boolean hasInterface) {
+        Node(TileEntityLaserRelay tile, boolean hasInterface) {
             this.tile = tile;
             this.pos = tile.getBlockPos();
             this.hasInterface = hasInterface;
@@ -62,7 +61,7 @@ public final class FluidTransfer {
         Map<BlockPos, Node> nodes = Map.of();
     }
 
-    private static Cache cache(TileEntityLaserRelayFluids tile) {
+    private static Cache cache(TileEntityLaserRelay tile) {
         FluidRelayState s = FluidRelay.state(tile);
         Object o = s.aamoreadditions$transferState();
         if (o instanceof Cache c) return c;
@@ -71,7 +70,7 @@ public final class FluidTransfer {
         return c;
     }
 
-    public static void tick(TileEntityLaserRelayFluids tile) {
+    public static void tick(TileEntityLaserRelay tile) {
         Level level = tile.getLevel();
         if (level == null || level.isClientSide) return;
         if (!FluidRelay.isRedstoneActive(tile)) return;
@@ -103,7 +102,7 @@ public final class FluidTransfer {
      * Nearest First (as the item relay's Sync does with Priority).
      */
     private static void extractOwn(ServerLevel server, Node self) {
-        TileEntityLaserRelayFluids tile = self.tile;
+        TileEntityLaserRelay tile = self.tile;
         IFluidHandler source = baseFluid(server, tile);
         if (source == null) return;
         int budget = extractBudget(tile);
@@ -342,7 +341,7 @@ public final class FluidTransfer {
         for (Node em : group) extractOwn(level, em);
     }
 
-    private static int extractBudget(TileEntityLaserRelayFluids tile) {
+    private static int extractBudget(TileEntityLaserRelay tile) {
         int amount = FluidRelay.state(tile).aamoreadditions$extractAmount();
         return amount == 0 ? Integer.MAX_VALUE : amount;
     }
@@ -484,7 +483,7 @@ public final class FluidTransfer {
         return out;
     }
 
-    public static boolean updateDistFlags(TileEntityLaserRelayFluids tile) {
+    public static boolean updateDistFlags(TileEntityLaserRelay tile) {
         FluidRelayState s = FluidRelay.state(tile);
         Network network = tile.getNetwork();
         Cache c = cache(tile);
@@ -540,7 +539,7 @@ public final class FluidTransfer {
         return out;
     }
 
-    private static Cache ensureCache(TileEntityLaserRelayFluids origin, Network network) {
+    private static Cache ensureCache(TileEntityLaserRelay origin, Network network) {
         Cache c = cache(origin);
         int change = network.changeAmount;
         if (c.epoch == epoch && c.network == network && c.change == change) return c;
@@ -555,7 +554,8 @@ public final class FluidTransfer {
                 for (BlockPos p : pair.getPositions()) {
                     if (p == null || !seen.add(p) || !level.hasChunkAt(p)) continue;
                     BlockEntity be = level.getBlockEntity(p);
-                    if (!(be instanceof TileEntityLaserRelayFluids relay)) continue;
+                    if (!FluidRelay.isFluidRelay(be)) continue;
+                    TileEntityLaserRelay relay = (TileEntityLaserRelay) be;
                     boolean has = level instanceof ServerLevel sl && hasFluidInterface(sl, relay);
                     nodes.put(p, new Node(relay, has));
                 }
@@ -575,7 +575,7 @@ public final class FluidTransfer {
         return c;
     }
 
-    public static boolean hasFluidInterface(ServerLevel level, TileEntityLaserRelayFluids relay) {
+    public static boolean hasFluidInterface(ServerLevel level, TileEntityLaserRelay relay) {
         BlockPos base = LaserRelayCommon.basePos(relay);
         if (!level.isLoaded(base)) return false;
         BlockEntity be = level.getBlockEntity(base);
@@ -583,7 +583,7 @@ public final class FluidTransfer {
         return level.getCapability(Capabilities.FluidHandler.BLOCK, base, LaserRelayCommon.baseTouchFace(relay)) != null;
     }
 
-    public static IFluidHandler baseFluid(ServerLevel level, TileEntityLaserRelayFluids relay) {
+    public static IFluidHandler baseFluid(ServerLevel level, TileEntityLaserRelay relay) {
         BlockPos base = LaserRelayCommon.basePos(relay);
         if (!level.isLoaded(base)) return null;
         BlockEntity be = level.getBlockEntity(base);
@@ -596,13 +596,13 @@ public final class FluidTransfer {
      * into the relay's fluid capability (AA routes that through transmitFluid). Only the relay's
      * own active extraction from its base container moves fluid. Always returns 0, simulate and execute.
      */
-    public static int transmitFill(TileEntityLaserRelayFluids origin, Direction from, FluidStack stack,
+    public static int transmitFill(TileEntityLaserRelay origin, Direction from, FluidStack stack,
                                    IFluidHandler.FluidAction action) {
         return 0;
     }
 
     /** Fill empty filter slots from fluids present in tanks neighbouring this relay. */
-    public static void smartFillFilter(TileEntityLaserRelayFluids tile) {
+    public static void smartFillFilter(TileEntityLaserRelay tile) {
         Level level = tile.getLevel();
         if (!(level instanceof ServerLevel server)) return;
         FluidFilter filter = FluidRelay.fluidFilter(tile);

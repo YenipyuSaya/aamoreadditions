@@ -123,27 +123,54 @@ public final class LaserConnections {
         return true;
     }
 
-    /** Distance judged by the relay blocks: within the smaller of both relays' current max range. */
-    public static boolean canConnectDistance(Level level, BlockPos a, BlockPos b) {
+    /**
+     * Maximum connection distance of a link between two relays: the larger of both ends' current
+     * max ranges (range upgrades included).
+     */
+    public static int linkDistance(int rangeA, int rangeB) {
+        return Math.max(rangeA, rangeB);
+    }
+
+    public static int linkDistance(TileEntityLaserRelay a, TileEntityLaserRelay b) {
+        return linkDistance(a.getMaxRange(), b.getMaxRange());
+    }
+
+    /** Type rule plus max-of-both distance rule, shared by the AA Laser Wrench, the Advanced Wrench and addConnection. */
+    public static boolean canLink(Level level, BlockPos a, BlockPos b) {
         BlockEntity ba = level.getBlockEntity(a);
         BlockEntity bb = level.getBlockEntity(b);
         if (!(ba instanceof TileEntityLaserRelay ra) || !(bb instanceof TileEntityLaserRelay rb)) return false;
-        long lowest = Math.min(ra.getMaxRange(), rb.getMaxRange());
-        return a.distSqr(b) <= lowest * lowest;
+        if (!LaserRelayKind.canLink(ra, rb)) return false;
+        long limit = linkDistance(ra, rb);
+        return a.distSqr(b) <= limit * limit;
     }
 
     /**
-     * Authoritative check used by the addConnection mixin for any tool. Capacity failure shows the
-     * max_connections message if a player is given; distance failure shows nothing here.
+     * Authoritative check used by the addConnection mixin for any tool: type rule, max-of-both distance rule
+     * and connection caps. Capacity failure shows the max_connections message if a player is given.
      */
     public static boolean tryAuthorizeConnection(Level level, BlockPos a, BlockPos b, Player player) {
-        if (!canConnect(level, a, b, player)) return false;
-        return canConnectDistance(level, a, b);
+        if (!canLink(level, a, b)) return false;
+        return canConnect(level, a, b, player);
+    }
+
+    /**
+     * Server: whether the existing link between {@code a} and {@code b} is still within its max-of-both
+     * distance limit. True when either end is not a loaded relay (nothing to judge).
+     */
+    public static boolean withinLinkDistance(Level level, BlockPos a, BlockPos b) {
+        if (level == null || a == null || b == null) return true;
+        if (!level.hasChunkAt(a) || !level.hasChunkAt(b)) return true;
+        BlockEntity ba = level.getBlockEntity(a);
+        BlockEntity bb = level.getBlockEntity(b);
+        if (!(ba instanceof TileEntityLaserRelay ra) || !(bb instanceof TileEntityLaserRelay rb)) return true;
+        long limit = linkDistance(ra, rb);
+        return a.distSqr(b) <= limit * limit;
     }
 
     /**
      * Trim connections of {@code relay} down to the configured max, disconnecting the most
-     * recently made links first. Also drops links beyond the current max range.
+     * recently made links first. Also drops links beyond the larger of both ends' current max ranges.
      */
     public static void enforceLimits(TileEntityLaserRelay relay) {
         Level level = relay.getLevel();
@@ -151,8 +178,6 @@ public final class LaserConnections {
         BlockPos pos = relay.getBlockPos();
         LaserRelayKind kind = LaserRelayKind.of(relay);
         int maxConn = LaserRelayConfig.maxConnections(kind);
-        int maxRange = relay.getMaxRange();
-        long maxRangeSq = (long) maxRange * (long) maxRange;
 
         ConcurrentSet<IConnectionPair> set = ActuallyAdditionsAPI.connectionHandler.getConnectionsFor(pos, level);
         if (set == null || set.isEmpty()) return;
@@ -162,7 +187,7 @@ public final class LaserConnections {
         for (IConnectionPair pair : pairs) {
             BlockPos[] ends = pair.getPositions();
             if (ends[0] == null || ends[1] == null) continue;
-            if (ends[0].distSqr(ends[1]) > maxRangeSq) {
+            if (!withinLinkDistance(level, ends[0], ends[1])) {
                 ActuallyAdditionsAPI.connectionHandler.removeConnection(level, ends[0], ends[1]);
                 forget(level, ends[0], ends[1]);
                 bump(level, ends[0]);

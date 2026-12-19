@@ -4,7 +4,10 @@ import com.aamoreadditions.menu.FluidLaserRelayMenu;
 import com.aamoreadditions.p2p.P2PRedstoneMode;
 import com.aamoreadditions.p2p.SeamlessMenuProvider;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayEnergy.Mode;
+import com.aamoreadditions.block.UniversalLaserRelayBlockEntity;
+import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelay;
 import de.ellpeck.actuallyadditions.mod.tile.TileEntityLaserRelayFluids;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -15,36 +18,41 @@ import net.minecraft.world.level.Level;
 public final class FluidRelay {
     private FluidRelay() {}
 
-    public static FluidRelayState state(TileEntityLaserRelayFluids tile) {
+    public static boolean isFluidRelay(BlockEntity be) {
+        return be instanceof TileEntityLaserRelayFluids || be instanceof UniversalLaserRelayBlockEntity;
+    }
+
+    public static FluidRelayState state(TileEntityLaserRelay tile) {
+        if (tile instanceof UniversalLaserRelayBlockEntity u) return u.fluidState();
         return (FluidRelayState) tile;
     }
 
-    public static P2PRedstoneMode redstoneMode(TileEntityLaserRelayFluids tile) {
+    public static P2PRedstoneMode redstoneMode(TileEntityLaserRelay tile) {
         return P2PRedstoneMode.of(state(tile).aamoreadditions$redstoneMode());
     }
 
-    public static boolean isRedstoneActive(TileEntityLaserRelayFluids tile) {
+    public static boolean isRedstoneActive(TileEntityLaserRelay tile) {
         return redstoneMode(tile).isActive(state(tile).aamoreadditions$isPowered());
     }
 
-    public static String channel(TileEntityLaserRelayFluids tile) {
+    public static String channel(TileEntityLaserRelay tile) {
         String c = state(tile).aamoreadditions$channel();
         return c == null ? LaserRelayCommon.DEFAULT_CHANNEL : c;
     }
 
-    public static FluidDistMode distMode(TileEntityLaserRelayFluids tile) {
+    public static FluidDistMode distMode(TileEntityLaserRelay tile) {
         return FluidDistMode.of(state(tile).aamoreadditions$distMode());
     }
 
-    public static Mode mode(TileEntityLaserRelayFluids tile) {
+    public static Mode mode(TileEntityLaserRelay tile) {
         return state(tile).aamoreadditions$getMode();
     }
 
-    public static FluidFilter fluidFilter(TileEntityLaserRelayFluids tile) {
+    public static FluidFilter fluidFilter(TileEntityLaserRelay tile) {
         return state(tile).aamoreadditions$fluidFilter();
     }
 
-    public static boolean isDistModeInEffect(TileEntityLaserRelayFluids tile) {
+    public static boolean isDistModeInEffect(TileEntityLaserRelay tile) {
         FluidDistMode m = distMode(tile);
         if (m.isDistanceOrder()) return true;
         int flags = state(tile).aamoreadditions$distFlags();
@@ -54,12 +62,13 @@ public final class FluidRelay {
     }
 
     /** Effective mode: selected if in effect, otherwise Nearest First. */
-    public static FluidDistMode effectiveDistMode(TileEntityLaserRelayFluids tile) {
+    public static FluidDistMode effectiveDistMode(TileEntityLaserRelay tile) {
         return isDistModeInEffect(tile) ? distMode(tile) : FluidDistMode.NEAREST;
     }
 
-    public static boolean isMenuFor(Player player, TileEntityLaserRelayFluids tile) {
-        return player.containerMenu instanceof FluidLaserRelayMenu m && m.tile == tile;
+    public static boolean isMenuFor(Player player, TileEntityLaserRelay tile) {
+        if (player.containerMenu instanceof FluidLaserRelayMenu m && m.tile == tile) return true;
+        return player.containerMenu instanceof com.aamoreadditions.menu.UniversalLaserRelayMenu m && m.tile == tile;
     }
 
     public static void open(Level world, Player player, TileEntityLaserRelayFluids tile) {
@@ -70,7 +79,7 @@ public final class FluidRelay {
                 tile.getBlockPos());
     }
 
-    public static void serverTickSync(TileEntityLaserRelayFluids tile) {
+    public static void serverTickSync(TileEntityLaserRelay tile) {
         boolean send = false;
         if (state(tile).aamoreadditions$updatePoweredSync()) send = true;
         if (FluidTransfer.updateDistFlags(tile)) send = true;
@@ -78,7 +87,7 @@ public final class FluidRelay {
         FluidTransfer.tick(tile);
     }
 
-    public static void cycleSetting(TileEntityLaserRelayFluids tile, int setting, int step) {
+    public static void cycleSetting(TileEntityLaserRelay tile, int setting, int step) {
         FluidRelayState s = state(tile);
         int dir = step < 0 ? -1 : 1;
         if (setting == LaserRelayCommon.SETTING_REDSTONE) {
@@ -98,7 +107,7 @@ public final class FluidRelay {
         tile.sendUpdate();
     }
 
-    public static void setTextSetting(TileEntityLaserRelayFluids tile, int field, String value) {
+    public static void setTextSetting(TileEntityLaserRelay tile, int field, String value) {
         if (value == null) return;
         FluidRelayState s = state(tile);
         if (field == LaserRelayCommon.TEXT_EXTRACT_RATE) {
@@ -120,7 +129,7 @@ public final class FluidRelay {
         tile.sendUpdate();
     }
 
-    public static LaserRelayCommon.LaserSettings settings(TileEntityLaserRelayFluids tile) {
+    public static LaserRelayCommon.LaserSettings settings(TileEntityLaserRelay tile) {
         return new LaserRelayCommon.LaserSettings() {
             @Override public boolean isRedstoneActive() { return FluidRelay.isRedstoneActive(tile); }
             @Override public String channel() { return FluidRelay.channel(tile); }

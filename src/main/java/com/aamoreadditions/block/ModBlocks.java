@@ -45,6 +45,16 @@ public final class ModBlocks {
                     () -> new BlockItem(DIMENSIONAL_PHANTOM_BOOSTER.get(), new Item.Properties()));
 
 
+    // Universal Laser Relay: AA laser-relay block behaviour (see UniversalLaserRelayBlock), AA stone-pickaxe stats.
+    public static final DeferredBlock<UniversalLaserRelayBlock> LASER_RELAY_UNIVERSAL = BLOCKS.register("laser_relay_universal",
+            UniversalLaserRelayBlock::new);
+    public static final DeferredItem<BlockItem> LASER_RELAY_UNIVERSAL_ITEM = AAMoreAdditions.ITEMS.register("laser_relay_universal",
+            () -> new BlockItem(LASER_RELAY_UNIVERSAL.get(), new Item.Properties()));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<UniversalLaserRelayBlockEntity>> LASER_RELAY_UNIVERSAL_BE =
+            BLOCK_ENTITIES.register("laser_relay_universal",
+                    () -> BlockEntityType.Builder.of(UniversalLaserRelayBlockEntity::new, LASER_RELAY_UNIVERSAL.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AlloyFurnaceBlockEntity>> ALLOY_FURNACE_BE = BLOCK_ENTITIES.register("alloyfurnace",
             () -> BlockEntityType.Builder.of(AlloyFurnaceBlockEntity::new, ALLOY_FURNACE.get()).build(null));
@@ -70,5 +80,7 @@ public final class ModBlocks {
     public static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, ALLOY_FURNACE_BE.get(), (be, side) -> be.getEnergyStorage(side));
         event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, ALLOY_FURNACE_BE.get(), (be, side) -> be.getItemHandler(side));
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, LASER_RELAY_UNIVERSAL_BE.get(), UniversalLaserRelayBlockEntity::getEnergyStorage);
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, LASER_RELAY_UNIVERSAL_BE.get(), UniversalLaserRelayBlockEntity::getFluidHandler);
     }
 }
