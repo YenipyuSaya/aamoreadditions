@@ -133,5 +133,8 @@
   "block.aamoreadditions.laser_relay_universal": "通用激光中继器",
   "gui.aamoreadditions.ulr.tab.energy": "能量设置",
   "gui.aamoreadditions.ulr.tab.fluid": "流体设置",
-  "gui.aamoreadditions.ulr.tab.item": "物品设置"
+  "gui.aamoreadditions.ulr.tab.item": "物品设置",
+  "block.aamoreadditions.phantomface_universal": "通用幻灵接口",
+  "gui.aamoreadditions.phantomface_universal.on": "已开启",
+  "gui.aamoreadditions.phantomface_universal.off": "已关闭"
 }

@@ -1,0 +1,30 @@
+{
+  "type": "actuallyadditions:crushing",
+  "ingredient": {
+    "item": "minecraft:ancient_debris"
+  },
+  "result": [
+    {
+      "result": {
+        "count": 1,
+        "id": "minecraft:netherite_scrap"
+      },
+      "chance": 1.0
+    },
+    {
+      "result": {
+        "count": 1,
+        "id": "minecraft:netherite_scrap"
+      },
+      "chance": 0.5
+    },
+    {
+      "result": {
+        "count": 1,
+        "id": "minecraft:netherite_scrap"
+      },
+      "chance": 0.25
+    }
+  ],
+  "time_multiplier": 2
+}

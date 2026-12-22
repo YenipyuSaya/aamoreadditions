@@ -73,7 +73,9 @@
     "TileEntityLaserRelayItemAdvancedMixin",
     "BlockLaserRelayMixin",
     "TileEntityItemInterfaceMixin",
-    "ModConfigSpecCompactEmpowererMigrationMixin"
+    "ModConfigSpecCompactEmpowererMigrationMixin",
+    "CrushingRecipeMixin",
+    "CrushingRecipeSerializerMixin"
   ],
   "client": [
     "AbstractContainerScreenMixin",
@@ -83,9 +85,13 @@
     "GuiFarmerRipeningMixin",
     "PhantomHudMixin",
     "GuiLaserRelayItemWhitelistMixin",
-    "RenderLaserRelayMixin"
+    "RenderLaserRelayMixin",
+    "CrusherScreenMixin",
+    "JeiCrusherCategoryMixin",
+    "JeiActuallyAdditionsPluginMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "plugin": "com.aamoreadditions.mixin.AAMixinPlugin"
 }

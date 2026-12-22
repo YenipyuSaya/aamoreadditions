@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AIA",
+    "FCE",
+    "ARA"
+  ],
+  "key": {
+    "A": { "item": "actuallyadditions:advanced_coil" },
+    "I": { "item": "actuallyadditions:phantom_itemface" },
+    "F": { "item": "actuallyadditions:phantom_liquiface" },
+    "C": { "item": "actuallyadditions:phantom_connector" },
+    "E": { "item": "actuallyadditions:phantom_energyface" },
+    "R": { "item": "actuallyadditions:phantom_redstoneface" }
+  },
+  "result": {
+    "id": "aamoreadditions:phantomface_universal",
+    "count": 1
+  }
+}

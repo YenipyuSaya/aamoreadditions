@@ -30,6 +30,21 @@ public final class ModNetwork {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client -> server: "in my open Crusher, produce this item for this output tag". Validated on the server. */
+    public record CrusherOutputChoicePayload(String tag, String item) implements CustomPacketPayload {
+        public static final Type<CrusherOutputChoicePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "crusher_output_choice"));
+        public static final StreamCodec<ByteBuf, CrusherOutputChoicePayload> CODEC = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(256), CrusherOutputChoicePayload::tag, ByteBufCodecs.stringUtf8(256), CrusherOutputChoicePayload::item, CrusherOutputChoicePayload::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    static void applyCrusherOutputChoice(net.minecraft.world.entity.player.Player player, String tag, String item) {
+        if (player != null && player.containerMenu instanceof de.ellpeck.actuallyadditions.mod.inventory.CrusherContainer m && m.stillValid(player)
+                && m.tileGrinder instanceof com.aamoreadditions.crusher.CrusherTileExt ext) {
+            ext.aamoreadditions$chooseOutput(tag, item);
+        }
+    }
+
     /** Server side of {@link AlloyOutputChoicePayload}: only for the furnace in the player's open, still-valid menu. */
     static void applyOutputChoice(net.minecraft.world.entity.player.Player player, String tag, String item) {
         if (player != null && player.containerMenu instanceof com.aamoreadditions.menu.AlloyFurnaceMenu m && m.stillValid(player))
@@ -295,6 +310,26 @@ public final class ModNetwork {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Client → server: flip one Universal Phantomface channel (0=item, 1=fluid, 2=energy, 3=redstone). */
+    public record PhantomfaceTogglePayload(net.minecraft.core.BlockPos pos, int channel) implements CustomPacketPayload {
+        public static final Type<PhantomfaceTogglePayload> TYPE =
+                new Type<>(ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "phantomface_toggle"));
+        public static final StreamCodec<ByteBuf, PhantomfaceTogglePayload> CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, PhantomfaceTogglePayload::pos,
+                ByteBufCodecs.VAR_INT, PhantomfaceTogglePayload::channel,
+                PhantomfaceTogglePayload::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    static void togglePhantomfaceChannel(net.minecraft.world.entity.player.Player player, PhantomfaceTogglePayload p) {
+        if (player == null) return;
+        if (player.containerMenu instanceof com.aamoreadditions.menu.UniversalPhantomfaceMenu menu
+                && menu.tile.getBlockPos().equals(p.pos())
+                && menu.stillValid(player)) {
+            menu.tile.toggleChannel(p.channel());
+        }
+    }
+
     static void switchUniversalRelayTab(net.minecraft.world.entity.player.Player player, UniversalRelayTabPayload p) {
         if (player == null) return;
         if (player.containerMenu instanceof com.aamoreadditions.menu.UniversalLaserRelayMenu menu
@@ -377,6 +412,8 @@ public final class ModNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> AlloyTransfer.apply(ctx.player(), payload.recipeId())));
         event.registrar("1").optional().playToServer(AlloyOutputChoicePayload.TYPE, AlloyOutputChoicePayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> applyOutputChoice(ctx.player(), payload.tag(), payload.item())));
+        event.registrar("1").optional().playToServer(CrusherOutputChoicePayload.TYPE, CrusherOutputChoicePayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> applyCrusherOutputChoice(ctx.player(), payload.tag(), payload.item())));
         event.registrar("1").optional().playToServer(FarmerModePayload.TYPE, FarmerModePayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> toggleFarmerMode(ctx.player())));
         event.registrar("1").optional().playToServer(P2PTogglePayload.TYPE, P2PTogglePayload.CODEC,
@@ -395,6 +432,8 @@ public final class ModNetwork {
                 (payload, ctx) -> ctx.enqueueWork(() -> applyItemFilter(ctx.player(), payload)));
         event.registrar("1").optional().playToServer(UniversalRelayTabPayload.TYPE, UniversalRelayTabPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> switchUniversalRelayTab(ctx.player(), payload)));
+        event.registrar("1").optional().playToServer(PhantomfaceTogglePayload.TYPE, PhantomfaceTogglePayload.CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> togglePhantomfaceChannel(ctx.player(), payload)));
         event.registrar("1").optional().playToServer(EmpowererTransferPayload.TYPE, EmpowererTransferPayload.CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> com.aamoreadditions.menu.EmpowererTransfer.apply(ctx.player(), payload.recipeId())));
         event.registrar("1").optional().playToServer(WrenchModePayload.TYPE, WrenchModePayload.CODEC,

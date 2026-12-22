@@ -41,6 +41,7 @@ public class AAMoreAdditions {
                 out.accept(com.aamoreadditions.block.ModBlocks.TRANSFINITE_PHANTOM_BOOSTER_ITEM.get());
                 out.accept(com.aamoreadditions.block.ModBlocks.DIMENSIONAL_PHANTOM_BOOSTER_ITEM.get());
                 out.accept(com.aamoreadditions.block.ModBlocks.LASER_RELAY_UNIVERSAL_ITEM.get());
+                out.accept(com.aamoreadditions.block.ModBlocks.PHANTOMFACE_UNIVERSAL_ITEM.get());
                 for (UpgradeType t : UpgradeType.values()) out.accept(t.item());
                 out.accept(UPGRADE_WRENCH.get());
             })

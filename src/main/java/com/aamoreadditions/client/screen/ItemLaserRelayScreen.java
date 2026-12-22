@@ -178,8 +178,9 @@ public class ItemLaserRelayScreen extends AAScreen<ItemLaserRelayMenu> implement
     @Override
     public void renderBg(GuiGraphics guiGraphics, float f, int x, int y) {
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        guiGraphics.blit(AssetUtil.GUI_INVENTORY_LOCATION, this.leftPos, this.topPos + 93, 0, 0, 176, 86);
-        // 176-wide sheet: 88 head at x=44, T-junction strip on rows 93-95 overlapping the inventory top.
+        // Skip the inventory texture's own 3px top border (rounded-corner pixels), same as the fluid relay.
+        guiGraphics.blit(AssetUtil.GUI_INVENTORY_LOCATION, this.leftPos, this.topPos + 96, 0, 3, 176, 83);
+        // 176-wide sheet: 88 head at x=44, open T-junction strip on rows 93-95 drawn over the inventory top.
         ResourceLocation head = isP2P() ? HEAD_ON : HEAD_OFF;
         guiGraphics.blit(head, this.leftPos, this.topPos, 0, 0, 176, 96);
     }

@@ -31,6 +31,9 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<UniversalLaserRelayMenu>> UNIVERSAL_LASER_RELAY =
             MENUS.register("universal_laser_relay", () -> IMenuTypeExtension.create(UniversalLaserRelayMenu::fromNetwork));
 
+    public static final DeferredHolder<MenuType<?>, MenuType<UniversalPhantomfaceMenu>> UNIVERSAL_PHANTOMFACE =
+            MENUS.register("phantomface_universal", () -> IMenuTypeExtension.create(UniversalPhantomfaceMenu::fromNetwork));
+
     private ModMenus() {}
 
     public static void register(IEventBus bus) { MENUS.register(bus); }

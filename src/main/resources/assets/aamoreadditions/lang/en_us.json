@@ -135,5 +135,8 @@
   "block.aamoreadditions.laser_relay_universal": "Universal Laser Relay",
   "gui.aamoreadditions.ulr.tab.energy": "Energy Settings",
   "gui.aamoreadditions.ulr.tab.fluid": "Fluid Settings",
-  "gui.aamoreadditions.ulr.tab.item": "Item Settings"
+  "gui.aamoreadditions.ulr.tab.item": "Item Settings",
+  "block.aamoreadditions.phantomface_universal": "Universal Phantomface",
+  "gui.aamoreadditions.phantomface_universal.on": "Enabled",
+  "gui.aamoreadditions.phantomface_universal.off": "Disabled"
 }
