@@ -53,16 +53,19 @@ public class AlloyFurnaceBlockEntity extends TileEntityPoweredFurnace {
         return com.aamoreadditions.recipe.ModRecipes.find(level, alloyInput(), efficientMode);
     }
 
-    /** Ticks for the current recipe (its base time: 80, raw blocks 640, or a recipe's own "time"), upgrades applied. */
+    /** Exact total for the current server tick, including recipe time and speed upgrades.
+     * Synced with AA's FirstSmeltTime in the same update tag. Do not re-match on
+     * the client: ingredient network codecs can expand a recipe tag to item
+     * stacks, altering EfficientKind detection and/or client recipe priority. */
+    private int smeltMaxTime;
     public int currentMaxTime() {
-        var m = currentMatch();
-        return com.aamoreadditions.effect.UpgradeEffects.time(this, m == null ? com.aamoreadditions.recipe.AlloyFurnaceRecipe.STANDARD_TIME : m.recipe().value().baseTime());
+        return smeltMaxTime;
     }
 
-    /** Progress bar: scaled against the current recipe's time (AA's version assumes a fixed 80). */
+    /** Display only the same numerator/denominator pair that the server used. */
     @Override
     public int getFirstTimeToScale(int i) {
-        return Math.min(i, firstSmeltTime * i / Math.max(1, currentMaxTime()));
+        return com.aamoreadditions.effect.UpgradeMath.alloyProgress(firstSmeltTime, currentMaxTime(), i);
     }
 
     /** Lock slot index for an AA inv slot (input 1 / input 2), or -1. */
@@ -120,6 +123,7 @@ public class AlloyFurnaceBlockEntity extends TileEntityPoweredFurnace {
     public void toggleMode() {
         efficientMode = !efficientMode;
         firstSmeltTime = 0; // switching mode resets the progress
+        smeltMaxTime = 0;
         lock.unlock();      // ...and releases the recipe lock
         setChanged();
         sendUpdate();
@@ -137,6 +141,7 @@ public class AlloyFurnaceBlockEntity extends TileEntityPoweredFurnace {
     }
 
     private int lastEnergyA, lastFirstA, lastSecondA;
+    private int lastMaxTimeA = -1;
     private boolean lastSmeltedA;
 
     /** Current FE/t while working: config base (+ extra if the Extra slot is not empty), upgrade multipliers on top. */
@@ -189,10 +194,12 @@ public class AlloyFurnaceBlockEntity extends TileEntityPoweredFurnace {
         ItemStack result = match == null ? ItemStack.EMPTY : match.recipe().value().result().produce(outputChoices);
         boolean working = match != null && !result.isEmpty() && outputFits(result);
         if (!working) firstSmeltTime = 0;
+        // Compute once, on the server, even when out of energy or output-blocked.
+        // The completion threshold and GUI must use this identical value.
+        smeltMaxTime = match == null ? 0 : com.aamoreadditions.effect.UpgradeEffects.time(this, match.recipe().value().baseTime());
         int cost = working ? energyPerTick() : 0;
         if (com.aamoreadditions.effect.UpgradeMath.alloyTickProgresses(working, storage.getEnergyStored(), cost)) {
-            int max = com.aamoreadditions.effect.UpgradeEffects.time(this, match.recipe().value().baseTime());
-            if (++firstSmeltTime >= max) {
+            if (++firstSmeltTime >= smeltMaxTime) {
                 // record the lock mapping BEFORE consuming (slots may become empty)
                 if (lock.recordIfPending(match.recipe().id().toString(), match.take())) { setChanged(); sendUpdate(); }
                 finishAlloy(match.plan(), result);
@@ -208,10 +215,11 @@ public class AlloyFurnaceBlockEntity extends TileEntityPoweredFurnace {
         if (!working && !isRedstonePowered) changeTo = false;
         if (changeTo != current) level.setBlock(pos, state.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT, changeTo), net.minecraft.world.level.block.Block.UPDATE_ALL);
         lastSmeltedA = working;
-        if ((lastEnergyA != storage.getEnergyStored() || lastFirstA != firstSmeltTime || lastSecondA != secondSmeltTime) && sendUpdateWithInterval()) {
+        if ((lastEnergyA != storage.getEnergyStored() || lastFirstA != firstSmeltTime || lastSecondA != secondSmeltTime || lastMaxTimeA != smeltMaxTime) && sendUpdateWithInterval()) {
             lastEnergyA = storage.getEnergyStored();
             lastFirstA = firstSmeltTime;
             lastSecondA = secondSmeltTime;
+            lastMaxTimeA = smeltMaxTime;
         }
     }
 
@@ -312,6 +320,7 @@ public class AlloyFurnaceBlockEntity extends TileEntityPoweredFurnace {
             outputChoices.encode().forEach(oc::putString);
             compound.put("AAMAOutputChoice", oc);
             compound.putBoolean("AAMAMode", efficientMode);
+            compound.putInt("AAMASmeltMaxTime", smeltMaxTime);
             if (lastRecipeId != null) compound.putString("AAMAEffRecipe", lastRecipeId);
         }
     }
@@ -334,6 +343,9 @@ public class AlloyFurnaceBlockEntity extends TileEntityPoweredFurnace {
             }
             outputChoices.decode(m); // old saves: no choices
             efficientMode = compound.getBoolean("AAMAMode"); // old saves: Alloy mode
+            // Old saves/packets lack this field: show no progress until the
+            // server computes and sends its next authoritative snapshot.
+            smeltMaxTime = Math.max(0, compound.getInt("AAMASmeltMaxTime"));
             // recipe the progress belongs to; old saves: none -> the first match is adopted without a reset
             lastRecipeId = compound.contains("AAMAEffRecipe") && !compound.getString("AAMAEffRecipe").isEmpty() ? compound.getString("AAMAEffRecipe") : null;
         }

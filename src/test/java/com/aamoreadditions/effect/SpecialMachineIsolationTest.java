@@ -19,7 +19,7 @@ class SpecialMachineIsolationTest {
     private void mode(boolean dependency) { UpgradeStartup.remote(new UpgradeStartup.Snapshot(dependency, UpgradeStartup.local().slots())); }
     private void customize(String path,Object value) { config.set(path,value); UpgradeConfig.SPEC.afterReload(); }
     @Test void crossRegistersExactlyThreeEnglishSpeedFieldsWithOriginalDefaultsAndRange() {
-        var category=(com.electronwill.nightconfig.core.UnmodifiableConfig)UpgradeConfig.SPEC.getSpec().get("casing_cross");
+        var category=(com.electronwill.nightconfig.core.UnmodifiableConfig)UpgradeConfig.SPEC.getSpec().get("compact_empowerer");
         assertEquals(3,category.valueMap().size());
         for(var t:List.of(UpgradeType.SPEED_1,UpgradeType.SPEED_2,UpgradeType.SPEED_3)) {
             var node=(com.electronwill.nightconfig.core.UnmodifiableConfig)category.get(t.id);
@@ -41,16 +41,16 @@ class SpecialMachineIsolationTest {
                 customize("powered_furnace."+t.id+".capacity_multiplier",900.0);
             }
             assertEquals(farmer,FarmerEffects.evaluate(all)); assertEquals(cross,CrossEffects.speed(all));
-            customize("casing_cross.speed_upgrade_machine_3.speed_multiplier",4.2);
+            customize("compact_empowerer.speed_upgrade_machine_3.speed_multiplier",4.2);
             assertEquals(farmer,FarmerEffects.evaluate(all));
             assertEquals(dependency?4.2:7.7,CrossEffects.speed(all),1e-12);
-            customize("casing_cross.speed_upgrade_machine_3.speed_multiplier",3.0);
+            customize("compact_empowerer.speed_upgrade_machine_3.speed_multiplier",3.0);
         }
     }
     @Test void crossUsesCustomHighestInTrueAndMixedTierSumWithSingleBoundaryInFalse() {
-        customize("casing_cross.speed_upgrade_machine_1.speed_multiplier",1.7);
-        customize("casing_cross.speed_upgrade_machine_2.speed_multiplier",2.4);
-        customize("casing_cross.speed_upgrade_machine_3.speed_multiplier",4.2);
+        customize("compact_empowerer.speed_upgrade_machine_1.speed_multiplier",1.7);
+        customize("compact_empowerer.speed_upgrade_machine_2.speed_multiplier",2.4);
+        customize("compact_empowerer.speed_upgrade_machine_3.speed_multiplier",4.2);
         var mixed=List.of(UpgradeType.SPEED_1,UpgradeType.SPEED_2,UpgradeType.SPEED_3,UpgradeType.SPEED_1);
         mode(false); assertEquals(9,CrossEffects.speed(mixed),1e-12);
         mode(true); assertEquals(4.2,CrossEffects.speed(mixed.subList(0,3)));

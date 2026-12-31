@@ -15,5 +15,8 @@ public final class ModBlockEntityRenderers {
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlocks.DIMENSIONAL_PHANTOM_BOOSTER_BE.get(), ctx -> new DimensionalBoosterRenderer());
+        // Same renderer as AA's laser relays: draws the synced connections (colour/width adjusted by RenderLaserRelayMixin).
+        event.registerBlockEntityRenderer(ModBlocks.LASER_RELAY_UNIVERSAL_BE.get(),
+                de.ellpeck.actuallyadditions.mod.blocks.render.RenderLaserRelay::new);
     }
 }

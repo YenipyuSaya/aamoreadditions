@@ -13,7 +13,7 @@ public enum EfficientKind {
     public final int priority, timeFactor;
     EfficientKind(int priority, int timeFactor) { this.priority = priority; this.timeFactor = timeFactor; }
 
-    /** From tag ids like "c:dusts/iron" (any namespace); the highest-priority match wins. */
+    /** From tag ids like "c:dusts/iron" or "create:crushed_raw_materials"; the highest-priority match wins. */
     public static EfficientKind ofTags(Collection<String> tagIds) {
         EfficientKind best = OTHER;
         for (String t : tagIds) {
@@ -21,7 +21,7 @@ public enum EfficientKind {
             EfficientKind k = p.startsWith("dusts/") ? DUST
                     : p.startsWith("storage_blocks/raw_") ? RAW_BLOCK
                     : p.startsWith("ores/") ? ORE
-                    : p.startsWith("raw_materials/") ? RAW_ORE : OTHER;
+                    : (p.startsWith("raw_materials/") || p.equals("crushed_raw_materials")) ? RAW_ORE : OTHER;
             if (k.priority > best.priority) best = k;
         }
         return best;

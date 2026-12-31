@@ -12,6 +12,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class ModRecipes {
     public static final DeferredRegister<RecipeType<?>> TYPES = DeferredRegister.create(Registries.RECIPE_TYPE, AAMoreAdditions.MODID);
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, AAMoreAdditions.MODID);
@@ -28,10 +31,22 @@ public final class ModRecipes {
 
     private ModRecipes() {}
 
+    /** All efficient-smelting recipes (datapack + dynamic Create crushed raw materials). */
+    public static List<RecipeHolder<EfficientSmeltingRecipe>> allEfficient(Level level) {
+        if (level == null) return List.of();
+        var base = level.getRecipeManager().getAllRecipesFor(EFFICIENT.get());
+        var crushed = CrushedOreEfficientRecipes.recipes();
+        if (crushed.isEmpty()) return base;
+        List<RecipeHolder<EfficientSmeltingRecipe>> all = new ArrayList<>(base.size() + crushed.size());
+        all.addAll(base);
+        all.addAll(crushed);
+        return all;
+    }
+
     /** Efficient-smelting recipes whose input and output exist in this game (for JEI). */
-    public static java.util.List<RecipeHolder<EfficientSmeltingRecipe>> availableEfficient(Level level) {
-        if (level == null) return java.util.List.of();
-        return level.getRecipeManager().getAllRecipesFor(EFFICIENT.get()).stream().filter(h -> h.value().available()).toList();
+    public static List<RecipeHolder<EfficientSmeltingRecipe>> availableEfficient(Level level) {
+        if (level == null) return List.of();
+        return allEfficient(level).stream().filter(h -> h.value().available()).toList();
     }
 
     public static void register(IEventBus bus) { TYPES.register(bus); SERIALIZERS.register(bus); }
@@ -54,8 +69,8 @@ public final class ModRecipes {
     /** Efficient-smelting recipe to run for these slots (see {@link EfficientMatcher} for the choice rules), or null. */
     public static Match findEfficient(Level level, AlloyInput input) {
         if (level == null) return null;
-        java.util.List<EfficientMatcher.Candidate<RecipeHolder<EfficientSmeltingRecipe>>> cands = new java.util.ArrayList<>();
-        for (RecipeHolder<EfficientSmeltingRecipe> h : level.getRecipeManager().getAllRecipesFor(EFFICIENT.get())) {
+        List<EfficientMatcher.Candidate<RecipeHolder<EfficientSmeltingRecipe>>> cands = new ArrayList<>();
+        for (RecipeHolder<EfficientSmeltingRecipe> h : allEfficient(level)) {
             if (!h.value().result().available()) continue;
             int[] a = h.value().assign(input);
             if (a != null) cands.add(new EfficientMatcher.Candidate<>(h, h.id().toString(), h.value().kind().priority, a));
@@ -74,6 +89,7 @@ public final class ModRecipes {
         if (level == null || stack.isEmpty()) return false;
         for (RecipeHolder<AlloyingRecipe> h : level.getRecipeManager().getAllRecipesFor(ALLOYING.get())) if (h.value().uses(stack) && h.value().result().available()) return true;
         for (RecipeHolder<EfficientSmeltingRecipe> h : level.getRecipeManager().getAllRecipesFor(EFFICIENT.get())) if (h.value().uses(stack) && h.value().result().available()) return true;
+        for (RecipeHolder<EfficientSmeltingRecipe> h : CrushedOreEfficientRecipes.recipes()) if (h.value().uses(stack) && h.value().result().available()) return true;
         return false;
     }
 
@@ -83,7 +99,8 @@ public final class ModRecipes {
         ResourceLocation rl = ResourceLocation.tryParse(id);
         if (rl == null) return null;
         var h = level.getRecipeManager().byKey(rl).orElse(null);
-        return h != null && h.value() instanceof AlloyFurnaceRecipe r ? r : null;
+        if (h != null && h.value() instanceof AlloyFurnaceRecipe r) return r;
+        return CrushedOreEfficientRecipes.byId(rl);
     }
 
     /** Alloying recipe by id, or null (missing / other type). */
@@ -96,8 +113,8 @@ public final class ModRecipes {
     }
 
     /** Recipes whose output exists in this game (for JEI). */
-    public static java.util.List<RecipeHolder<AlloyingRecipe>> available(Level level) {
-        if (level == null) return java.util.List.of();
+    public static List<RecipeHolder<AlloyingRecipe>> available(Level level) {
+        if (level == null) return List.of();
         return level.getRecipeManager().getAllRecipesFor(ALLOYING.get()).stream().filter(h -> h.value().result().available()).toList();
     }
 

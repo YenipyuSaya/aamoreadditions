@@ -63,9 +63,26 @@
     "TileEntityPhantomRedstonefaceMixin",
     "TileEntityPhantomfaceCapListenerMixin",
     "TileEntityLaserRelayItemMixin",
+    "ItemLaserWrenchMixin",
+    "LaserRelayConnectionHandlerMixin",
+    "TileEntityLaserRelayMixin",
+    "TileEntityLaserRelayFluidsMixin",
+    "TileEntityLaserRelayEnergyMixin",
+    "TileEntityLaserRelayEnergyAdvancedMixin",
+    "TileEntityLaserRelayEnergyExtremeMixin",
     "TileEntityLaserRelayItemAdvancedMixin",
     "BlockLaserRelayMixin",
-    "TileEntityItemInterfaceMixin"
+    "TileEntityItemInterfaceMixin",
+    "ModConfigSpecCompactEmpowererMigrationMixin",
+    "CrushingRecipeMixin",
+    "CrushingRecipeSerializerMixin",
+    "DrillItemMixin",
+    "ActuallyItemsToolEnergyMixin",
+    "PlayerLacerationMixin",
+    "LacerationCooldownAccessor",
+    "LacerationDeathLootMixin",
+    "LacerationEnchantmentMixin",
+    "ContainerDrillMixin"
   ],
   "client": [
     "AbstractContainerScreenMixin",
@@ -75,9 +92,18 @@
     "GuiFarmerRipeningMixin",
     "PhantomHudMixin",
     "GuiLaserRelayItemWhitelistMixin",
-    "RenderLaserRelayMixin"
+    "RenderLaserRelayMixin",
+    "CrusherScreenMixin",
+    "JeiCrusherCategoryMixin",
+    "JeiActuallyAdditionsPluginMixin",
+    "ItemRendererMixin",
+    "SlotPositionAccessor",
+    "GuiDrillMixin",
+    "LocalPlayerDrillChargeMixin",
+    "ClientPacketListenerDrillChargeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "plugin": "com.aamoreadditions.mixin.AAMixinPlugin"
 }

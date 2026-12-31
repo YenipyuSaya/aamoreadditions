@@ -51,6 +51,12 @@ public class JeiCompat implements IModPlugin {
         reg.addRecipeTransferHandler(new AlloyTransferHandler(reg.getTransferHelper()), ALLOYING);
         reg.addRecipeTransferHandler(new EfficientTransferHandler(reg.getTransferHelper()), EFFICIENT);
         reg.addRecipeTransferHandler(new EmpowererTransferHandler(reg.getTransferHelper()), de.ellpeck.actuallyadditions.mod.jei.JEIActuallyAdditionsPlugin.EMPOWERER);
+        // Fluid laser relay: "+" on any recipe category while its GUI is open.
+        reg.addUniversalRecipeTransferHandler(new FluidRelayTransferHandler());
+        // Item laser relays, P2P on only: "+" records recipe outputs into empty P2P filter slots.
+        // AA's whitelist GUI (advanced relay, P2P off) gets no "+" (user decision).
+        reg.addUniversalRecipeTransferHandler(new ItemLaserRelayTransferHandler());
+        reg.addUniversalRecipeTransferHandler(new AdvancedItemLaserRelayTransferHandler());
     }
 
     @Override
@@ -88,6 +94,13 @@ public class JeiCompat implements IModPlugin {
                         com.aamoreadditions.digger.DiggerMenus.PANEL_W, com.aamoreadditions.digger.DiggerMenus.PANEL_H));
             }
         });
+        // Fluid laser relay: drag-and-drop & Shift+left-click into filter slots (+ is the transfer handler).
+        reg.addGhostIngredientHandler(com.aamoreadditions.client.screen.FluidLaserRelayScreen.class, new FluidRelayGhostHandler());
+        // Item laser relays: regular (P2P on only) and advanced P2P on: drag-and-drop & Shift+left-click.
+        reg.addGhostIngredientHandler(com.aamoreadditions.client.screen.ItemLaserRelayScreen.class, new ItemLaserRelayGhostHandler());
+        reg.addGhostIngredientHandler(com.aamoreadditions.client.screen.AdvancedItemLaserRelayScreen.class, new AdvancedItemLaserRelayGhostHandler());
+        // Advanced item relay, P2P off (AA whitelist GUI): drag-and-drop only.
+        reg.addGhostIngredientHandler(de.ellpeck.actuallyadditions.mod.inventory.gui.GuiLaserRelayItemWhitelist.class, new ItemWhitelistGhostHandler());
         // Empowerer structure: jump to AA's own Empowerer category (no category of ours)
         reg.addRecipeClickArea(com.aamoreadditions.client.screen.CasingCrossScreen.class,
                 com.aamoreadditions.client.screen.CasingCrossScreen.RECIPE_AREA_X, com.aamoreadditions.client.screen.CasingCrossScreen.RECIPE_AREA_Y,

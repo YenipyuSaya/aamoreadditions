@@ -118,7 +118,7 @@ public abstract class TileEntityLaserRelayItemMixin implements ItemRelayP2PState
     public FilterSettings aamoreadditions$p2pFilter() {
         if (this.aamoreadditions$p2pFilter == null) {
             TileEntityLaserRelayItem tile = (TileEntityLaserRelayItem) (Object) this;
-            int slots = tile instanceof TileEntityLaserRelayItemAdvanced ? 24 : 12;
+            int slots = (tile instanceof TileEntityLaserRelayItemAdvanced || tile instanceof com.aamoreadditions.block.UniversalLaserRelayBlockEntity) ? 24 : 12;
             this.aamoreadditions$p2pFilter = new FilterSettings(slots, true, false, false, false) {
                 @Override
                 public void onContentsChanged() {
@@ -253,7 +253,7 @@ public abstract class TileEntityLaserRelayItemMixin implements ItemRelayP2PState
      */
     @Override
     public void onButtonPressed(int buttonID, Player player) {
-        if ((Object) this instanceof TileEntityLaserRelayItemAdvanced) return;
+        if ((Object) this instanceof TileEntityLaserRelayItemAdvanced || (Object) this instanceof com.aamoreadditions.block.UniversalLaserRelayBlockEntity) return;
         TileEntityLaserRelayItem tile = (TileEntityLaserRelayItem) (Object) this;
         FilterSettings filter = this.aamoreadditions$p2pFilter();
         switch (buttonID) {

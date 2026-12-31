@@ -1,0 +1,19 @@
+{
+  "type": "actuallyadditions:copy_nbt_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "type": "actuallyadditions:target_nbt",
+      "base": {
+        "tag": "aamoreadditions:chainsaws"
+      }
+    },
+    {
+      "tag": "c:dyes/blue"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "aamoreadditions:chainsaw_blue"
+  }
+}

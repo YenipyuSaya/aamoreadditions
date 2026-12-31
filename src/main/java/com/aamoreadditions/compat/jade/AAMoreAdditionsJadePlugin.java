@@ -18,5 +18,8 @@ public class AAMoreAdditionsJadePlugin implements IWailaPlugin {
     @Override
     public void registerClient(IWailaClientRegistration registration) {
         registration.registerBlockComponent(UpgradeJadeProvider.INSTANCE, Block.class);
+        // All three energy laser relays share BlockLaserRelay; filter by tile in the remover.
+        registration.registerBlockComponent(LaserRelayEnergyJadeRemover.INSTANCE,
+                de.ellpeck.actuallyadditions.mod.blocks.BlockLaserRelay.class);
     }
 }
