@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "CRC",
+    "III"
+  ],
+  "key": {
+    "D": {
+      "tag": "c:gems/diamond"
+    },
+    "C": {
+      "item": "actuallyadditions:advanced_coil"
+    },
+    "R": {
+      "item": "aamoreadditions:chainsaw_core"
+    },
+    "I": {
+      "item": "actuallyadditions:enori_crystal"
+    }
+  },
+  "result": {
+    "id": "aamoreadditions:chainsaw_light_blue",
+    "count": 1
+  }
+}

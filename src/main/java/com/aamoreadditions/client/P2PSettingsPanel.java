@@ -44,7 +44,7 @@ import java.util.UUID;
 public final class P2PSettingsPanel {
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(AAMoreAdditions.MODID, "textures/gui/gui_p2p_settings.png");
     public static final int WIDTH = 88;
-    public static final int HEIGHT = 90;
+    public static final int HEIGHT = 118;
     public static final int DEFAULT_X = 4;
     public static final int DEFAULT_Y = 0;
     private static final String FILE = "aamoreadditions-p2p-settings-panel.properties";
@@ -57,17 +57,19 @@ public final class P2PSettingsPanel {
     /** I/O mode: 20×20, centred between the other two (8px gaps, 6px side margins). */
     public static final int IO_X = 34, IO_Y = 6, IO_W = 20, IO_H = 20;
     private static final int NONE = -1;
-    /** Text fields: labels (0x404040, no shadow) above 14px-high boxes. */
-    public static final int RATE_LABEL_X = 6, RATE_LABEL_Y = 31;
-    /** Extract row: [amount] / [interval] tick. */
-    public static final int AMOUNT_X = 6, AMOUNT_Y = 41, AMOUNT_W = 24, AMOUNT_H = 14;
-    public static final int SLASH_X = 32, SLASH_Y = 44;
-    public static final int RATE_X = 39, RATE_Y = 41, RATE_W = 22, RATE_H = 14;
-    public static final int RATE_UNIT_X = 65, RATE_UNIT_Y = 44;
+    /** Text fields: labels (0x404040, no shadow) above 14px-high boxes. Split amount / cooldown rows (height 118). */
+    public static final int AMOUNT_LABEL_X = 6, AMOUNT_LABEL_Y = 31;
+    /** Box + trailing unit together equal channel width 76. */
+    public static final int FIELD_ROW_W = 76;
+    public static final int AMOUNT_X = 6, AMOUNT_Y = 41, AMOUNT_W = 54, AMOUNT_H = 14;
+    public static final int AMOUNT_UNIT_X = AMOUNT_X + AMOUNT_W + 2, AMOUNT_UNIT_Y = 44;
+    public static final int COOLDOWN_LABEL_X = 6, COOLDOWN_LABEL_Y = 59;
+    public static final int RATE_X = 6, RATE_Y = 69, RATE_W = 54, RATE_H = 14;
+    public static final int RATE_UNIT_X = RATE_X + RATE_W + 2, RATE_UNIT_Y = 72;
     /** Text inset inside a box frame (1px frame + 2px padding). */
     private static final int PAD_X = 3;
-    public static final int CHANNEL_LABEL_X = 6, CHANNEL_LABEL_Y = 59;
-    public static final int CHANNEL_X = 6, CHANNEL_Y = 69, CHANNEL_W = 76, CHANNEL_H = 14;
+    public static final int CHANNEL_LABEL_X = 6, CHANNEL_LABEL_Y = 87;
+    public static final int CHANNEL_X = 6, CHANNEL_Y = 97, CHANNEL_W = 76, CHANNEL_H = 14;
     private static final int LABEL_COLOR = 0x404040;
     private static final int TEXT_OK = 0xE0E0E0, TEXT_BAD = 0xFF5555;
     private static final int BORDER = 0xFFA0A0A0, BORDER_FOCUS = 0xFFFFFFFF, BORDER_BAD = 0xFFFF5555;
@@ -325,10 +327,11 @@ public final class P2PSettingsPanel {
         g.drawString(font, label, px + DIST_X + (DIST_W - font.width(label) + 1) / 2, py + DIST_Y + (DIST_H - 8) / 2, labelColor, true);
         RenderSystem.disableBlend();
 
-        // Text fields: label, 1px frame (grey / white focused / red invalid), black inside, text.
+        // Text fields: amount, cooldown, channel (split rows; box+unit width = channel width).
         layout();
-        g.drawString(font, Component.translatable("gui.aamoreadditions.p2p.extract_rate"), px + RATE_LABEL_X, py + RATE_LABEL_Y, LABEL_COLOR, false);
-        g.drawString(font, "/", px + SLASH_X, py + SLASH_Y, LABEL_COLOR, false);
+        g.drawString(font, Component.translatable("gui.aamoreadditions.p2p.extract_amount"), px + AMOUNT_LABEL_X, py + AMOUNT_LABEL_Y, LABEL_COLOR, false);
+        g.drawString(font, Component.translatable("gui.aamoreadditions.p2p.unit.item"), px + AMOUNT_UNIT_X, py + AMOUNT_UNIT_Y, LABEL_COLOR, false);
+        g.drawString(font, Component.translatable("gui.aamoreadditions.p2p.extract_cooldown"), px + COOLDOWN_LABEL_X, py + COOLDOWN_LABEL_Y, LABEL_COLOR, false);
         g.drawString(font, Component.translatable("gui.aamoreadditions.p2p.extract_rate.unit"), px + RATE_UNIT_X, py + RATE_UNIT_Y, LABEL_COLOR, false);
         g.drawString(font, Component.translatable("gui.aamoreadditions.p2p.channel"), px + CHANNEL_LABEL_X, py + CHANNEL_LABEL_Y, LABEL_COLOR, false);
         drawField(g, this.amountBox, px + AMOUNT_X, py + AMOUNT_Y, AMOUNT_W, AMOUNT_H, mouseX, mouseY);

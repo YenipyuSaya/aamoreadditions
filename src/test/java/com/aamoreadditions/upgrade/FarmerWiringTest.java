@@ -12,7 +12,7 @@ class FarmerWiringTest {
 
     @Test void farmerConfigIsAppendedWithoutReindexingExistingMachines() throws Exception {
         var s=source("upgrade/UpgradeStartup.java");
-        assertTrue(s.contains("\"energizer\",\"alloy_furnace\",\"casing_cross\",\"farmer\""));
+        assertTrue(s.contains("\"energizer\",\"alloy_furnace\",\"compact_empowerer\",\"farmer\""));
         assertTrue(s.contains("List.of(5,5,5,5,5,5,5,2,5,3,5,5)")); // + vertical_digger, appended
         assertTrue(s.contains("TileEntityFarmer) key = \"farmer\""));
         assertTrue(s.contains("SLOTS.add(b.gameRestart().defineInRange(KEYS.get(i), local.slots().get(i), 0, 10))"));

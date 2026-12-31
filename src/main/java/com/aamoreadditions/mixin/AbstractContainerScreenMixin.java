@@ -35,13 +35,30 @@ public abstract class AbstractContainerScreenMixin {
         if (UpgradeStrip.isOpen(menu) && UpgradeStrip.contains(menu, mx - leftPos, my - topPos)) cir.setReturnValue(false);
         if (com.aamoreadditions.client.digger.DiggerScreen.insidePanel((AbstractContainerScreen<?>) (Object) this, mx - leftPos, my - topPos)) cir.setReturnValue(false);
         if (com.aamoreadditions.client.P2PModeButton.isClickOnP2PButton((AbstractContainerScreen<?>) (Object) this, mx - leftPos, my - topPos)) cir.setReturnValue(false);
+        if ((Object) this instanceof com.aamoreadditions.client.screen.UniversalLaserRelayScreen ulr
+                && ulr.isInsideExtraControls(mx, my)) cir.setReturnValue(false);
         if (aamoreadditions$overSettingsPanel(mx, my)) cir.setReturnValue(false);
     }
 
     @org.spongepowered.asm.mixin.Unique
     private boolean aamoreadditions$overSettingsPanel(double mx, double my) {
-        return this instanceof com.aamoreadditions.client.P2PSettingsPanel.Host host
-                && host.aamoreadditions$settingsPanel().isOver(mx, my);
+        if (this instanceof com.aamoreadditions.client.P2PSettingsPanel.Host host
+                && host.aamoreadditions$settingsPanel().isOver(mx, my)) {
+            return true;
+        }
+        if ((Object) this instanceof com.aamoreadditions.client.screen.EnergyLaserRelayScreen energy
+                && energy.aamoreadditions$laserSettingsPanel().isOver(mx, my)) {
+            return true;
+        }
+        if ((Object) this instanceof com.aamoreadditions.client.screen.FluidLaserRelayScreen fluid
+                && fluid.aamoreadditions$laserSettingsPanel().isOver(mx, my)) {
+            return true;
+        }
+        if ((Object) this instanceof com.aamoreadditions.client.screen.UniversalLaserRelayScreen ulr) {
+            var panel = ulr.aamoreadditions$laserSettingsPanel();
+            if (panel != null && panel.isOver(mx, my)) return true;
+        }
+        return false;
     }
 
     /** No slot hover/highlight/tooltip/hotbar-swap target under the P2P settings panel. */

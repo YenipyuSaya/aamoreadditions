@@ -88,7 +88,7 @@ public final class CasingCrossEvents {
             if (player instanceof ServerPlayer sp && anchor != null) {
                 final BlockPos a = anchor;
                 sp.openMenu(new SimpleMenuProvider((id, inv, p) -> new CasingCrossMenu(id, inv, a, CasingCrossData.get((ServerLevel) level).entry(a)),
-                        Component.translatable("container.aamoreadditions.casing_cross")), buf -> buf.writeBlockPos(a));
+                        Component.translatable("container.aamoreadditions.compact_empowerer")), buf -> buf.writeBlockPos(a));
             }
         }
     }

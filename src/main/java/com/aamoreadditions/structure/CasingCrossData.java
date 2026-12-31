@@ -36,7 +36,9 @@ public class CasingCrossData extends SavedData {
     /** Insertion priority for shift-click and hoppers/pipes: centre, north(up), east(right), south(down), west(left). */
     public static final int[] INSERT_PRIORITY = {SLOT_BASE, SLOT_UP, SLOT_RIGHT, SLOT_DOWN, SLOT_LEFT};
     public static final int[] AA_STAND_ORDER = {SLOT_DOWN, SLOT_LEFT, SLOT_UP, SLOT_RIGHT};
-    private static final String NAME = "aamoreadditions_casing_cross";
+    private static final String NAME = "aamoreadditions_compact_empowerer";
+    /** Saved-data name used before the Compact Empowerer rename; still updated on save so downgrades see new changes. */
+    private static final String LEGACY_NAME = "aamoreadditions_casing_cross";
 
     // ---- recipe helpers (shared by server data and the client menu) ----
     public static boolean isBaseInput(@Nullable RecipeManager rm, ItemStack s) {
@@ -305,7 +307,21 @@ public class CasingCrossData extends SavedData {
     private final Map<Long, Long> cellToAnchor = new HashMap<>();
 
     public static CasingCrossData get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(new SavedData.Factory<>(CasingCrossData::new, CasingCrossData::load, null), NAME);
+        var storage = level.getDataStorage();
+        var factory = new SavedData.Factory<>(CasingCrossData::new, CasingCrossData::load, null);
+        CasingCrossData current = storage.get(factory, NAME);
+        if (current != null) {
+            // Keep the pre-rename file updated too, so downgrading still sees post-migration changes.
+            storage.set(LEGACY_NAME, current);
+            return current;
+        }
+        // New file absent: adopt the pre-rename file of this level, if any, and save it under the new name.
+        CasingCrossData legacy = storage.get(factory, LEGACY_NAME);
+        CasingCrossData data = legacy != null ? legacy : new CasingCrossData();
+        if (legacy != null) data.setDirty();
+        storage.set(NAME, data);
+        storage.set(LEGACY_NAME, data);
+        return data;
     }
 
     public Entry entry(BlockPos anchor) { return byAnchor.get(anchor.asLong()); }

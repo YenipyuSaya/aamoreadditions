@@ -40,6 +40,8 @@ public class AAMoreAdditions {
                 out.accept(com.aamoreadditions.block.ModBlocks.ADVANCED_PHANTOM_BOOSTER_ITEM.get());
                 out.accept(com.aamoreadditions.block.ModBlocks.TRANSFINITE_PHANTOM_BOOSTER_ITEM.get());
                 out.accept(com.aamoreadditions.block.ModBlocks.DIMENSIONAL_PHANTOM_BOOSTER_ITEM.get());
+                out.accept(com.aamoreadditions.block.ModBlocks.LASER_RELAY_UNIVERSAL_ITEM.get());
+                out.accept(com.aamoreadditions.block.ModBlocks.PHANTOMFACE_UNIVERSAL_ITEM.get());
                 for (UpgradeType t : UpgradeType.values()) out.accept(t.item());
                 out.accept(UPGRADE_WRENCH.get());
             })
@@ -48,12 +50,14 @@ public class AAMoreAdditions {
     public AAMoreAdditions(IEventBus modBus, net.neoforged.fml.ModContainer container) {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, com.aamoreadditions.upgrade.UpgradeStartup.SPEC, "aamoreadditions-startup.toml");
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, com.aamoreadditions.effect.UpgradeConfig.SPEC);
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.aamoreadditions.client.drill.DrillClientConfig.SPEC);
         com.aamoreadditions.block.ModBlocks.register(modBus);
         com.aamoreadditions.sound.ModSounds.register(modBus);
         com.aamoreadditions.menu.ModMenus.register(modBus);
         com.aamoreadditions.recipe.ModRecipes.register(modBus);
         com.aamoreadditions.recipe.IndependentUpgradeCondition.CONDITIONS.register(modBus);
         com.aamoreadditions.item.WrenchRecord.COMPONENTS.register(modBus);
+        com.aamoreadditions.item.WrenchComponents.COMPONENTS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);
         UpgradeSlots.ATTACHMENTS.register(modBus);

@@ -8,7 +8,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /**
- * The Alloy Furnace selection overlay gets mouse clicks before anyone else (highest priority, cancels the event):
+ * Selection overlays (Alloy Furnace and Crusher) get mouse clicks before anyone else (highest priority, cancels the event):
  * if a JEI "show recipe/usage" key is bound to the left mouse button, our left-click selection wins.
  */
 @EventBusSubscriber(modid = AAMoreAdditions.MODID, value = Dist.CLIENT)
@@ -17,7 +17,10 @@ public final class AlloyOverlayInput {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onMousePressed(ScreenEvent.MouseButtonPressed.Pre event) {
-        if (event.getScreen() instanceof AlloyFurnaceScreen s && s.handleOverlayClick(event.getMouseX(), event.getMouseY(), event.getButton()))
+        if (event.getScreen() instanceof AlloyFurnaceScreen s && s.handleOverlayClick(event.getMouseX(), event.getMouseY(), event.getButton())) {
             event.setCanceled(true);
+        } else if (event.getScreen() instanceof CrusherScreenExt c && c.aamoreadditions$handleOverlayClick(event.getMouseX(), event.getMouseY(), event.getButton())) {
+            event.setCanceled(true);
+        }
     }
 }

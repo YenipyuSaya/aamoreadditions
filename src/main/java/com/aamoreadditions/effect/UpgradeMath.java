@@ -55,6 +55,13 @@ public final class UpgradeMath {
         return working && stored >= cost;
     }
 
+    /** GUI progress from the server-synced elapsed and total ticks.
+     * If total is unknown, no progress is displayed rather than guessing 80 ticks. */
+    public static int alloyProgress(int elapsed, int total, int scale) {
+        if (scale <= 0) return 0;
+        return energyBarHeight(elapsed, total, scale);
+    }
+
     /** Stored energy after a capacity change: kept if it fits, otherwise clamped to the capacity (never negative). */
     public static int clampEnergy(int energy, int capacity) {
         return Math.max(0, Math.min(energy, Math.max(1, capacity)));

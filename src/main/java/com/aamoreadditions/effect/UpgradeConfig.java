@@ -217,14 +217,15 @@ public final class UpgradeConfig {
             VALUES.put(m, map);
             b.pop();
         }
-        b.push("casing_cross");
+        b.push("compact_empowerer");
         for (UpgradeType t : UpgradeType.values()) if (t.line == UpgradeType.Line.SPEED) {
             b.push(t.id);
-            CROSS_SPEED[t.tier - 1] = b.comment("Casing Cross processing speed. Dependency mode uses the highest active tier; independent mode sums all speed plugins and applies its speed boundary loss. Total recipe FE is unchanged.")
+            CROSS_SPEED[t.tier - 1] = b.comment("Compact Empowerer processing speed. Dependency mode uses the highest active tier; independent mode sums all speed plugins and applies its speed boundary loss. Total recipe FE is unchanged.")
                     .defineInRange("speed_multiplier", CrossUpgradeMath.defaultSpeed(t.tier), 0.01, 100000.0);
             b.pop();
         }
         b.pop();
+        com.aamoreadditions.laser.LaserRelayConfig.build(b);
         SPEC = b.build();
     }
 

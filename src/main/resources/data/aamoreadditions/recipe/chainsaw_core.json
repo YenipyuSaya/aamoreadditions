@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CIC",
+    "ARA",
+    "ICI"
+  ],
+  "key": {
+    "C": {
+      "item": "actuallyadditions:empowered_void_crystal"
+    },
+    "I": {
+      "item": "actuallyadditions:enori_crystal"
+    },
+    "A": {
+      "item": "actuallyadditions:advanced_coil"
+    },
+    "R": {
+      "item": "actuallyadditions:restonia_crystal"
+    }
+  },
+  "result": {
+    "id": "aamoreadditions:chainsaw_core",
+    "count": 1
+  }
+}
